@@ -1,0 +1,27 @@
+# Plan de validación
+
+## Automatizado
+
+`.\gradlew.bat :app:assembleDebug :app:testDebugUnitTest :app:compileDebugAndroidTestKotlin`
+
+Los tests instrumentados de Room requieren móvil/emulador conectado:
+`.\gradlew.bat :app:connectedDebugAndroidTest`.
+
+## En un teléfono real
+
+1. Primera apertura: GIF visible; crear primer miembro con PIN. Cerrar y reabrir: entra sin volver a pedir PIN. Cerrar sesión y comprobar que pide credenciales.
+2. Añadir varios miembros; entrar como otro y comprobar que el historial guarda el actor correcto.
+3. Alta de producto con código, dos cantidades y fecha. Reponer el mismo código con fecha anterior: confirmar nuevo lote, verificar cantidad total y dos lotes.
+4. Restar una unidad: cancelar (ningún cambio); confirmar (resta del lote que caduca antes), repetir con cero unidades (no permite negativos).
+5. Buscar por fragmento de nombre/descripción y por código; filtros diario/reserva y tipo; 21 productos y navegación por páginas.
+6. «Revisar BD»: alternar entre Inventario, Movimientos y Eliminados. Eliminar producto: confirmar, desaparece del inventario y aparece en las otras dos vistas con nombre, autor y hora; el registro permanece al cerrar la app.
+7. Escanear EAN/QR sin conexión de datos y sin Google Play Services; denegar permiso de cámara y comprobar entrada manual.
+8. En Android 13+: conceder/rechazar notificaciones. Forzar Worker desde pruebas o esperar su ejecución flexible; comprobar lotes caducados y dentro de 7 días.
+9. Girar pantalla, matar/restaurar proceso y revisar accesibilidad con TalkBack. Estas validaciones manuales completas siguen pendientes.
+
+## Resultados observados
+
+- Compilación de APK y tests unitarios: correctos.
+- Tres tests instrumentados de Room pasaron en emulador Android API 37 (productos, búsqueda, lotes, resta y eliminación lógica).
+- Instalación y apertura del APK: la pantalla inicial de registro apareció sin excepciones AndroidRuntime.
+- Pendiente la prueba de cámara/QR y notificaciones en un teléfono físico.

@@ -1,0 +1,30 @@
+# La preperdespensa
+
+Inventario doméstico Android, offline primero. Kotlin, Jetpack Compose, Room y Gradle.
+
+## Primera entrega
+
+- Splash animado y acceso local por nombre/PIN (sesión conservada hasta cerrar sesión).
+- Añadir producto, descripción, categoría, reserva/diario, código/QR y lote con cantidad y caducidad opcional.
+- Búsqueda aproximada por nombre o descripción, exacta por código; filtros por tipo y reserva.
+- Inventario paginado en bloques de 20; detalle por lote. En «Revisar BD» se elige entre inventario, movimientos y eliminados.
+- Restar una unidad con confirmación (prioriza lote que antes caduca); eliminación lógica completa con confirmación.
+- Historial persistente de acciones con autor, fecha y snapshot del producto.
+- Escáner de cámara integrado offline y recordatorio diario flexible de caducidades a 7 días.
+
+**No incluye aún la sincronización ni un servidor central.** Los PIN de esta fase son locales, no credenciales de red.
+
+El splash usa una copia local del GIF proporcionado por el usuario en `app/src/main/res/raw/splash.gif`; no se descarga al abrir la aplicación.
+
+## Abrir y compilar
+
+Abrir la carpeta raíz en Android Studio, instalar Android SDK 35 y JDK 17+; `.\gradlew.bat :app:assembleDebug`.
+APK: `app/build/outputs/apk/debug/app-debug.apk`. Permisos de cámara y notificaciones se piden cuando se usan.
+
+## Documentación
+
+- `AGENTS.md`: instrucciones para asistentes de desarrollo.
+- `REMEMBER.md`: acuerdos y progreso persistentes.
+- `docs/ARCHITECTURE.md`: modelo, decisiones, limitaciones y próxima fase.
+- `docs/ROADMAP.md`: entrega siguiente y criterios.
+- `docs/TEST_PLAN.md`: comprobaciones automatizadas y manuales.

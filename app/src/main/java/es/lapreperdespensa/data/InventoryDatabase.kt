@@ -1,0 +1,147 @@
+package es.lapreperdespensa.data
+
+import androidx.room.Dao
+import androidx.room.Database
+import androidx.room.Entity
+import androidx.room.Index
+import androidx.room.Insert
+import androidx.room.OnConflictStrategy
+import androidx.room.PrimaryKey
+import androidx.room.Query
+import androidx.room.RoomDatabase
+import kotlinx.coroutines.flow.Flow
+
+@Entity(tableName = "members", indices = [Index(value = ["name"], unique = true)])
+data class Member(
+    @PrimaryKey val id: String,
+    val name: String,
+    val salt: String,
+    val pinHash: String,
+)
+
+@Entity(tableName = "products", indices = [Index("barcode"), Index("name")])
+data class Product(
+    @PrimaryKey val id: String,
+    val name: String,
+    val description: String,
+    val type: String,
+    val reserve: Boolean,
+    val barcode: String?,
+    val deletedAt: Long? = null,
+)
+
+@Entity(tableName = "batches", indices = [Index("productId")])
+data class Batch(
+    @PrimaryKey val id: String,
+    val productId: String,
+    val quantity: Int,
+    val expiresOn: String?,
+)
+
+@Entity(tableName = "events", indices = [Index("productId"), Index("occurredAt")])
+data class InventoryEvent(
+    @PrimaryKey val id: String,
+    val productId: String,
+    val batchId: String?,
+    val actorId: String,
+    val actorName: String,
+    val action: String,
+    val delta: Int,
+    val occurredAt: Long,
+    val snapshot: String,
+)
+
+data class ProductWithQuantity(
+    val id: String,
+    val name: String,
+    val description: String,
+    val type: String,
+    val reserve: Boolean,
+    val barcode: String?,
+    val deletedAt: Long?,
+    val quantity: Int,
+)
+
+data class ExpiringBatch(
+    val productId: String,
+    val productName: String,
+    val batchId: String,
+    val quantity: Int,
+    val expiresOn: String,
+)
+
+data class DeletedProduct(
+    val id: String,
+    val name: String,
+    val description: String,
+    val type: String,
+    val barcode: String?,
+    val deletedAt: Long,
+    val deletedBy: String,
+)
+
+@Dao
+interface InventoryDao {
+    @Query("SELECT * FROM members ORDER BY name")
+    fun members(): Flow<List<Member>>
+
+    @Query("SELECT * FROM members WHERE name = :name LIMIT 1")
+    suspend fun memberByName(name: String): Member?
+
+    @Insert(onConflict = OnConflictStrategy.ABORT)
+    suspend fun insertMember(member: Member)
+
+    @Query("""SELECT p.*, COALESCE((SELECT SUM(b.quantity) FROM batches b WHERE b.productId = p.id), 0) AS quantity
+        FROM products p WHERE p.deletedAt IS NULL AND
+        (:query = '' OR p.name LIKE '%' || :query || '%' COLLATE NOCASE OR
+         p.description LIKE '%' || :query || '%' COLLATE NOCASE OR p.barcode = :query)
+        AND (:type = '' OR p.type = :type) AND (:reserve IS NULL OR p.reserve = :reserve)
+        ORDER BY p.name COLLATE NOCASE LIMIT :limit OFFSET :offset""")
+    fun products(query: String, type: String, reserve: Boolean?, limit: Int, offset: Int): Flow<List<ProductWithQuantity>>
+
+    @Query("SELECT COUNT(*) FROM products WHERE deletedAt IS NULL AND (:type = '' OR type = :type) AND (:reserve IS NULL OR reserve = :reserve) AND (:query = '' OR name LIKE '%' || :query || '%' COLLATE NOCASE OR description LIKE '%' || :query || '%' COLLATE NOCASE OR barcode = :query)")
+    fun productCount(query: String, type: String, reserve: Boolean?): Flow<Int>
+
+    @Query("SELECT * FROM products WHERE id = :id LIMIT 1")
+    suspend fun product(id: String): Product?
+
+    @Query("SELECT * FROM products WHERE barcode = :barcode AND deletedAt IS NULL LIMIT 1")
+    suspend fun activeByBarcode(barcode: String): Product?
+
+    @Query("SELECT * FROM batches WHERE productId = :productId ORDER BY (expiresOn IS NULL), expiresOn, id")
+    fun batches(productId: String): Flow<List<Batch>>
+
+    @Query("SELECT * FROM batches WHERE productId = :productId AND quantity > 0 ORDER BY (expiresOn IS NULL), expiresOn, id")
+    suspend fun availableBatches(productId: String): List<Batch>
+
+    @Query("SELECT * FROM batches WHERE id = :id LIMIT 1")
+    suspend fun batch(id: String): Batch?
+
+    @Insert suspend fun insertProduct(product: Product)
+    @Insert suspend fun insertBatch(batch: Batch)
+    @Query("UPDATE batches SET quantity = :quantity WHERE id = :id")
+    suspend fun setQuantity(id: String, quantity: Int)
+    @Query("UPDATE products SET deletedAt = :timestamp WHERE id = :id AND deletedAt IS NULL")
+    suspend fun softDelete(id: String, timestamp: Long): Int
+    @Insert suspend fun insertEvent(event: InventoryEvent)
+
+    @Query("SELECT * FROM events ORDER BY occurredAt DESC, id DESC LIMIT :limit OFFSET :offset")
+    fun events(limit: Int, offset: Int): Flow<List<InventoryEvent>>
+
+    @Query("""SELECT p.id, p.name, p.description, p.type, p.barcode, p.deletedAt,
+        e.actorName AS deletedBy FROM products p JOIN events e ON e.productId = p.id
+        AND e.action = 'DELETE' WHERE p.deletedAt IS NOT NULL
+        ORDER BY p.deletedAt DESC, p.id DESC LIMIT :limit OFFSET :offset""")
+    fun deletedProducts(limit: Int, offset: Int): Flow<List<DeletedProduct>>
+
+    @Query("SELECT COUNT(*) FROM products WHERE deletedAt IS NOT NULL")
+    fun deletedCount(): Flow<Int>
+
+    @Query("SELECT b.productId, p.name AS productName, b.id AS batchId, b.quantity, b.expiresOn FROM batches b JOIN products p ON p.id = b.productId WHERE p.deletedAt IS NULL AND b.quantity > 0 AND b.expiresOn IS NOT NULL AND b.expiresOn <= :cutoff ORDER BY b.expiresOn")
+    suspend fun expiring(cutoff: String): List<ExpiringBatch>
+}
+
+@Database(entities = [Member::class, Product::class, Batch::class, InventoryEvent::class], version = 1, exportSchema = true)
+abstract class InventoryDatabase : RoomDatabase() {
+    abstract fun inventoryDao(): InventoryDao
+}
