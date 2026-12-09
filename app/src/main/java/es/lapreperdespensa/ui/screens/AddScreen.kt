@@ -1,6 +1,7 @@
 package es.lapreperdespensa.ui.screens
 
 import android.app.DatePickerDialog
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -11,11 +12,11 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -31,6 +32,17 @@ import es.lapreperdespensa.data.InventoryRepository
 import es.lapreperdespensa.data.Member
 import es.lapreperdespensa.data.Product
 import es.lapreperdespensa.ui.components.BarcodeScanner
+import es.lapreperdespensa.ui.components.FieldShape
+import es.lapreperdespensa.ui.components.LabelPill
+import es.lapreperdespensa.ui.components.MainAction
+import es.lapreperdespensa.ui.components.PantryPage
+import es.lapreperdespensa.ui.components.PantryFilterChip
+import es.lapreperdespensa.ui.components.SectionHeading
+import es.lapreperdespensa.ui.components.SoftPanel
+import es.lapreperdespensa.ui.theme.Muted
+import es.lapreperdespensa.ui.theme.Forest
+import es.lapreperdespensa.ui.theme.Paper
+import es.lapreperdespensa.ui.theme.Sand
 import java.time.LocalDate
 import kotlinx.coroutines.launch
 
@@ -52,46 +64,84 @@ fun AddScreen(repository: InventoryRepository, actor: Member, onHome: () -> Unit
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
     val today = remember { LocalDate.now() }
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Text("Añadir producto", style = MaterialTheme.typography.headlineSmall)
-        OutlinedTextField(name, { name = it }, label = { Text("Nombre *") }, modifier = Modifier.fillMaxWidth())
-        OutlinedTextField(description, { description = it }, label = { Text("Descripción") }, modifier = Modifier.fillMaxWidth())
-        OutlinedTextField(quantity, { quantity = it.filter(Char::isDigit).take(7) }, label = { Text("Cantidad *") }, modifier = Modifier.fillMaxWidth())
-        Text("Tipo")
-        types.forEach { option ->
-            FilterChip(selected = type == option, onClick = { type = option }, label = { Text(option) })
-        }
-        Row { Text("Reserva de emergencias", modifier = Modifier.weight(1f)); Switch(reserve, { reserve = it }) }
-        OutlinedTextField(barcode, { barcode = it }, label = { Text("Código de barras / QR") }, modifier = Modifier.fillMaxWidth())
-        OutlinedButton(onClick = { scanner = !scanner }) { Text("Escanear código") }
-        if (scanner) BarcodeScanner(onResult = { barcode = it; scanner = false }, onCancel = { scanner = false })
-        Text("Caducidad: ${expiresOn ?: "Sin fecha"}")
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedButton(onClick = {
-                DatePickerDialog(context, { _, year, month, day ->
-                    expiresOn = LocalDate.of(year, month + 1, day).toString()
-                }, today.year, today.monthValue - 1, today.dayOfMonth).show()
-            }) { Text("Elegir fecha") }
-            OutlinedButton(onClick = { expiresOn = null }) { Text("Quitar fecha") }
-        }
-        if (message.isNotBlank()) Text(message)
-        Button(enabled = !saving && name.isNotBlank() && (quantity.toIntOrNull() ?: 0) > 0, onClick = {
-            saving = true
-            scope.launch {
-                try {
-                    val existing = repository.activeByBarcode(barcode)
-                    if (existing != null) {
-                        match = existing
-                    } else {
-                        repository.add(name, description, type, reserve, barcode, quantity.toInt(), expiresOn, actor)
-                        name = ""; description = ""; quantity = "1"; barcode = ""; expiresOn = null
-                        message = "Producto y lote guardados en el historial"
-                    }
-                } catch (e: Exception) { message = "Error: ${e.message}" }
-                finally { saving = false }
+    PantryPage("Añadir producto", "INVENTARIO / NUEVA ENTRADA", onHome) {
+        Column(
+            Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 22.dp),
+            verticalArrangement = Arrangement.spacedBy(18.dp),
+        ) {
+            SectionHeading("Nueva entrada", "Organiza lo que tienes en casa, lote a lote.")
+            SoftPanel(Modifier.fillMaxWidth()) {
+                Column(verticalArrangement = Arrangement.spacedBy(13.dp)) {
+                    LabelPill("01 · PRODUCTO")
+                    OutlinedTextField(name, { name = it }, label = { Text("Nombre del producto *") },
+                        singleLine = true, shape = FieldShape, modifier = Modifier.fillMaxWidth())
+                    OutlinedTextField(description, { description = it }, label = { Text("Descripción") },
+                        minLines = 2, shape = FieldShape, modifier = Modifier.fillMaxWidth())
+                    OutlinedTextField(quantity, { quantity = it.filter(Char::isDigit).take(7) },
+                        label = { Text("Unidades *") }, singleLine = true, shape = FieldShape, modifier = Modifier.fillMaxWidth())
+                }
             }
-        }) { Text("Guardar producto") }
-        OutlinedButton(onClick = onHome) { Text("Volver al menú") }
+            SoftPanel(Modifier.fillMaxWidth()) {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    LabelPill("02 · CLASIFICACIÓN")
+                    Text("Tipo de producto", style = MaterialTheme.typography.titleMedium)
+                    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        types.forEach { option ->
+                            PantryFilterChip(option, selected = type == option, onClick = { type = option })
+                        }
+                    }
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text("Reserva de emergencia", style = MaterialTheme.typography.titleMedium)
+                            Text("Separado del consumo diario", style = MaterialTheme.typography.bodyMedium, color = Muted)
+                        }
+                        Switch(reserve, { reserve = it },
+                            colors = SwitchDefaults.colors(
+                                checkedThumbColor = Paper, checkedTrackColor = Forest,
+                                uncheckedTrackColor = Sand, uncheckedThumbColor = Muted,
+                                uncheckedBorderColor = Sand,
+                            ))
+                    }
+                }
+            }
+            SoftPanel(Modifier.fillMaxWidth()) {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    LabelPill("03 · IDENTIFICACIÓN Y FECHA")
+                    OutlinedTextField(barcode, { barcode = it }, label = { Text("Código de barras o QR") },
+                        singleLine = true, shape = FieldShape, modifier = Modifier.fillMaxWidth())
+                    OutlinedButton(onClick = { scanner = !scanner }, shape = FieldShape) { Text("Escanear código") }
+                    if (scanner) BarcodeScanner(onResult = { barcode = it; scanner = false }, onCancel = { scanner = false })
+                    Text("Caducidad del lote", style = MaterialTheme.typography.titleMedium)
+                    Text(expiresOn ?: "Sin fecha de caducidad", style = MaterialTheme.typography.bodyMedium, color = Muted)
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedButton(onClick = {
+                            DatePickerDialog(context, { _, year, month, day ->
+                                expiresOn = LocalDate.of(year, month + 1, day).toString()
+                            }, today.year, today.monthValue - 1, today.dayOfMonth).show()
+                        }, shape = FieldShape) { Text("Elegir fecha") }
+                        if (expiresOn != null) TextButton(onClick = { expiresOn = null }) { Text("Quitar") }
+                    }
+                }
+            }
+            if (message.isNotBlank()) Text(message, style = MaterialTheme.typography.bodyMedium)
+            MainAction("Guardar en la despensa", enabled = !saving && name.isNotBlank() && (quantity.toIntOrNull() ?: 0) > 0, onClick = {
+                saving = true
+                scope.launch {
+                    try {
+                        val existing = repository.activeByBarcode(barcode)
+                        if (existing != null) {
+                            match = existing
+                        } else {
+                            repository.add(name, description, type, reserve, barcode, quantity.toInt(), expiresOn, actor)
+                            name = ""; description = ""; quantity = "1"; barcode = ""; expiresOn = null
+                            message = "Producto y lote guardados en el historial"
+                        }
+                    } catch (e: Exception) { message = "Error: ${e.message}" }
+                    finally { saving = false }
+                }
+            })
+            androidx.compose.foundation.layout.Spacer(Modifier.padding(bottom = 20.dp))
+        }
     }
     match?.let { existing ->
         AlertDialog(onDismissRequest = { match = null },

@@ -16,10 +16,24 @@ Inventario doméstico Android, offline primero. Kotlin, Jetpack Compose, Room y 
 
 El splash usa una copia local del GIF proporcionado por el usuario en `app/src/main/res/raw/splash.gif`; no se descarga al abrir la aplicación.
 
+## Ramas
+
+- `main`: versión base estable y rama predeterminada.
+- `develop`: rama de integración.
+- `feature/*` y `fix/*`: trabajo nuevo; se crean **desde `develop`** y regresan a `develop` mediante revisión.
+
+La interfaz usa la paleta «Despensa cálida»: crema, verde bosque y acentos terracota.
+
 ## Abrir y compilar
 
 Abrir la carpeta raíz en Android Studio, instalar Android SDK 35 y JDK 17+; `.\gradlew.bat :app:assembleDebug`.
 APK: `app/build/outputs/apk/debug/app-debug.apk`. Permisos de cámara y notificaciones se piden cuando se usan.
+
+## Probar antes de integrar
+
+Cada pull request hacia `develop` o `main` compila y ejecuta las pruebas unitarias, y publica un **APK debug** en la pestaña **Actions** de la PR (artefacto `LaPreperdespensa-PR-<número>-debug`). Abre la ejecución correcta, descarga y descomprime el artefacto, e instala `app-debug.apk` en tu Android. El enlace caduca a los 30 días. No se integra una PR hasta entregar su APK y recibir confirmación tras probarlo.
+
+Es una compilación de prueba, no una versión de producción. El APK generado en GitHub puede estar firmado con una clave debug diferente de la de otro ordenador o ejecución; si Android rechaza la actualización, desinstalar la versión anterior borrará **los datos locales** de esa instalación. Conserva los datos si te importan y avisa antes de desinstalar.
 
 ## Documentación
 

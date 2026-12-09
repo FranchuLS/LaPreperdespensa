@@ -4,6 +4,8 @@ Lee `REMEMBER.md` al comenzar; consulta `docs/ARCHITECTURE.md` antes de cambiar 
 Proyecto Android nativo de una actividad, Kotlin/Compose, Gradle Kotlin DSL.
 
 ## Reglas de trabajo
+- Flujo Git: `main` para base estable, `develop` para integración; crea siempre ramas `feature/*` o `fix/*` desde `develop`. No desarrolles directamente en `main`.
+- Antes de proponer o realizar un merge, entrega al usuario un APK de prueba de la rama y espera su confirmación. Las PR publican un APK debug como artefacto en GitHub Actions.
 - Pregunta al usuario cuando haya decisiones de producto ambiguas; no inventes política de conflictos, credenciales ni rol central.
 - No afirmes que hay sincronización: esta entrega es local. No envíes inventario/PIN a servicios externos.
 - Mantén las pantallas en `ui/screens`, componentes reutilizables en `ui/components`, operaciones y transacciones en `data`, tareas diferidas en `alarm`.
