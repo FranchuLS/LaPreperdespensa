@@ -22,7 +22,7 @@ Actualizado: 2026-12-09.
 - El primer miembro se crea localmente. Antes de fase 2 decidir cómo vincular/crear miembros en central y cómo migrar los existentes.
 - `WorkManager` no garantiza una hora exacta para avisos diarios; notifica lotes vencidos y los que caducan en 7 días, si Android concede notificaciones.
 - Fase 2: acordar alta de dispositivos, dirección de servidor, transporte seguro en LAN, copia de seguridad, reconciliación y pruebas de concurrencia.
-- Rediseño de UI en `feature/warm-pantry-ui`, probado y destinado a revisión/merge a `develop`. No mezclar directamente en `main`.
+- El usuario aprobó integrar el rediseño probado como versión 0.2.0 en `develop` y `main`. Próxima versión 0.2.1: nombre visible «La Preperdespensa» bajo el icono de la app y propuesta de reposición al escanear un código existente, con opción de +1 o entrada manual por caducidades distintas.
 
 ## Comandos
 - Java 17+ (JBR de Android Studio), SDK Android instalado, Gradle wrapper.
