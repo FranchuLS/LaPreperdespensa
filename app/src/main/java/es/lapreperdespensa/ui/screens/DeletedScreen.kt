@@ -18,6 +18,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import es.lapreperdespensa.data.InventoryRepository
+import es.lapreperdespensa.ui.components.FieldShape
+import es.lapreperdespensa.ui.components.LabelPill
+import es.lapreperdespensa.ui.components.SectionHeading
+import es.lapreperdespensa.ui.components.SoftPanel
+import es.lapreperdespensa.ui.theme.Muted
+import es.lapreperdespensa.ui.theme.Terracotta
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -29,25 +35,27 @@ fun DeletedContent(repository: InventoryRepository) {
     val countFlow = remember { repository.deletedCount() }
     val products by flow.collectAsStateWithLifecycle(initialValue = emptyList())
     val count by countFlow.collectAsStateWithLifecycle(initialValue = 0)
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Text("Productos eliminados", style = MaterialTheme.typography.titleLarge)
-        Text("$count productos · página ${page + 1}")
-        if (products.isEmpty()) Text("Todavía no hay productos eliminados.")
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        SectionHeading("Productos eliminados", "El historial no se borra al retirar un producto.")
+        Text("$count PRODUCTOS · PÁGINA ${page + 1}", style = MaterialTheme.typography.labelSmall, color = Muted)
+        if (products.isEmpty()) SoftPanel(Modifier.fillMaxWidth()) { Text("Todavía no hay productos eliminados.") }
         products.forEach { product ->
-            Card(Modifier.fillMaxWidth()) {
-                Column(Modifier.padding(12.dp)) {
+            SoftPanel(Modifier.fillMaxWidth()) {
+                Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                    LabelPill("ELIMINADO", color = Terracotta, background = androidx.compose.ui.graphics.Color(0xFFF9E7DD))
                     Text(product.name, style = MaterialTheme.typography.titleMedium)
-                    Text("${product.type} · ${product.description}")
-                    Text("Código: ${product.barcode ?: "Sin código"}")
+                    Text("${product.type} · ${product.description}", style = MaterialTheme.typography.bodyMedium, color = Muted)
+                    Text("Código: ${product.barcode ?: "Sin código"}", style = MaterialTheme.typography.bodyMedium)
                     Text("Eliminado por ${product.deletedBy} · " +
                         Instant.ofEpochMilli(product.deletedAt).atZone(ZoneId.systemDefault())
-                            .format(DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm")))
+                            .format(DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm")),
+                        style = MaterialTheme.typography.bodyMedium, color = Muted)
                 }
             }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedButton(enabled = page > 0, onClick = { page-- }) { Text("Anterior") }
-            OutlinedButton(enabled = (page + 1) * 20 < count, onClick = { page++ }) { Text("Siguiente") }
+            OutlinedButton(enabled = page > 0, onClick = { page-- }, shape = FieldShape) { Text("Anterior") }
+            OutlinedButton(enabled = (page + 1) * 20 < count, onClick = { page++ }, shape = FieldShape) { Text("Siguiente") }
         }
     }
 }

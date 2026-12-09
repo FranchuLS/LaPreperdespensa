@@ -7,12 +7,16 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Button
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -24,6 +28,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -31,6 +36,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.core.view.WindowCompat
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
@@ -46,14 +52,34 @@ import es.lapreperdespensa.ui.screens.HomeScreen
 import es.lapreperdespensa.ui.screens.ListScreen
 import es.lapreperdespensa.ui.screens.MembersScreen
 import es.lapreperdespensa.ui.theme.PreperTheme
+import es.lapreperdespensa.ui.theme.Cream
+import es.lapreperdespensa.ui.theme.Forest
+import es.lapreperdespensa.ui.theme.Muted
+import es.lapreperdespensa.ui.theme.Paper
+import es.lapreperdespensa.ui.components.LabelPill
 import es.lapreperdespensa.ui.viewmodel.SessionViewModel
 import kotlinx.coroutines.delay
 
 class MainActivity : ComponentActivity() {
-    private val requestNotifications = registerForActivityResult(ActivityResultContracts.RequestPermission()) { }
+    private val requestNotifications = registerForActivityResult(ActivityResultContracts.RequestPermission()) {
+        applySystemBars()
+    }
+
+    private fun applySystemBars() {
+        WindowCompat.getInsetsController(window, window.decorView).apply {
+            isAppearanceLightStatusBars = true
+            isAppearanceLightNavigationBars = true
+        }
+    }
+
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (hasFocus) applySystemBars()
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        applySystemBars()
         val app = application as PreperApp
         setContent {
             PreperTheme {
@@ -92,7 +118,7 @@ private fun Root(app: PreperApp, onRequestNotifications: () -> Unit) {
         val nav = rememberNavController()
         NavHost(navController = nav, startDestination = "home") {
             composable("home") {
-                HomeScreen(actor.name, onNavigate = { nav.navigate(it) }, onLogout = {
+                HomeScreen(app.repository, actor.name, onNavigate = { nav.navigate(it) }, onLogout = {
                     // This callback launches in the screen scope.
                     nav.navigate("logout")
                 })
@@ -130,14 +156,29 @@ private fun Splash() {
             if (Build.VERSION.SDK_INT >= 28) add(AnimatedImageDecoder.Factory()) else add(GifDecoder.Factory())
         }.build()
     }
-    Column(Modifier.fillMaxSize().padding(32.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-        AsyncImage(
-            model = ImageRequest.Builder(context).data(R.raw.splash).build(),
-            imageLoader = loader,
-            contentDescription = "Animación de bienvenida",
-            modifier = Modifier.fillMaxSize(0.75f),
-        )
-        Spacer(Modifier.height(16.dp))
-        Text("La preperdespensa", style = MaterialTheme.typography.headlineMedium, textAlign = TextAlign.Center)
+    Column(
+        Modifier.fillMaxSize().background(Cream).safeDrawingPadding().padding(24.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
+    ) {
+        Box(
+            Modifier.size(270.dp).background(Paper, RoundedCornerShape(32.dp)),
+            contentAlignment = Alignment.Center,
+        ) {
+            AsyncImage(
+                model = ImageRequest.Builder(context).data(R.raw.splash).build(),
+                imageLoader = loader,
+                contentDescription = "Animación de bienvenida",
+                contentScale = ContentScale.Fit,
+                modifier = Modifier.size(248.dp),
+            )
+        }
+        Spacer(Modifier.height(30.dp))
+        LabelPill("TU HOGAR, EN ORDEN")
+        Spacer(Modifier.height(12.dp))
+        Text("La preperdespensa", style = MaterialTheme.typography.headlineMedium,
+            color = Forest, textAlign = TextAlign.Center)
+        Text("Un lugar para todo lo que importa.", style = MaterialTheme.typography.bodyMedium,
+            color = Muted, textAlign = TextAlign.Center)
     }
 }
