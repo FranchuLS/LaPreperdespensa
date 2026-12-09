@@ -49,6 +49,17 @@ class InventoryRepository(private val db: InventoryDatabase) {
         true
     }
 
+    suspend fun addOneToBatch(productId: String, batchId: String, actor: Member): Boolean = db.withTransaction {
+        val product = dao.product(productId) ?: return@withTransaction false
+        if (product.deletedAt != null) return@withTransaction false
+        val batch = dao.batch(batchId) ?: return@withTransaction false
+        if (batch.productId != productId) return@withTransaction false
+        require(batch.quantity < Int.MAX_VALUE) { "El lote ha alcanzado la cantidad máxima" }
+        dao.setQuantity(batch.id, batch.quantity + 1)
+        dao.insertEvent(event(product, batch.id, actor, "ADD_BATCH", 1))
+        true
+    }
+
     suspend fun subtract(productId: String, actor: Member): Boolean = db.withTransaction {
         val product = dao.product(productId) ?: return@withTransaction false
         if (product.deletedAt != null) return@withTransaction false

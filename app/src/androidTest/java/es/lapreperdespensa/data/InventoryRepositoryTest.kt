@@ -60,4 +60,40 @@ class InventoryRepositoryTest {
         assertEquals(2, batches.first { it.expiresOn == "2031-12-01" }.quantity)
         assertEquals(3, repository.events(0).first().size)
     }
+
+    @Test fun quickReplenishmentUpdatesOnlyChosenBatchAndAuditsIt() = runBlocking {
+        repository.add("Arroz", "Bolsa", "Alimentación", false, "EAN123", 2, "2031-12-01", actor)
+        val product = repository.activeByBarcode("EAN123")!!
+        assertTrue(repository.addBatch(product.id, 4, "2030-01-01", actor))
+        val batches = repository.batches(product.id).first()
+        val chosen = batches.first { it.expiresOn == "2031-12-01" }
+        val other = batches.first { it.expiresOn == "2030-01-01" }
+
+        assertTrue(repository.addOneToBatch(product.id, chosen.id, actor))
+        val updated = repository.batches(product.id).first()
+        assertEquals(3, updated.first { it.id == chosen.id }.quantity)
+        assertEquals("2031-12-01", updated.first { it.id == chosen.id }.expiresOn)
+        assertEquals(4, updated.first { it.id == other.id }.quantity)
+        assertEquals(7, repository.products("EAN123", "", null, 0).first().single().quantity)
+        val event = repository.events(0).first().first()
+        assertEquals("ADD_BATCH", event.action)
+        assertEquals(chosen.id, event.batchId)
+        assertEquals(1, event.delta)
+        assertEquals(actor.id, event.actorId)
+        assertFalse(repository.addOneToBatch(product.id, "unknown", actor))
+        assertEquals(3, repository.events(0).first().size)
+    }
+
+    @Test fun quickReplenishmentRejectsBatchFromAnotherProductAndDeletedProduct() = runBlocking {
+        repository.add("Arroz", "", "Alimentación", false, "EAN123", 1, null, actor)
+        repository.add("Agua", "", "Alimentación", false, "EAN456", 1, null, actor)
+        val rice = repository.activeByBarcode("EAN123")!!
+        val water = repository.activeByBarcode("EAN456")!!
+        val otherBatch = repository.batches(water.id).first().single()
+
+        assertFalse(repository.addOneToBatch(rice.id, otherBatch.id, actor))
+        assertTrue(repository.delete(rice.id, actor))
+        assertFalse(repository.addOneToBatch(rice.id, repository.batches(rice.id).first().single().id, actor))
+        assertEquals(1, repository.batches(rice.id).first().single().quantity)
+    }
 }

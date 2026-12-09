@@ -22,7 +22,8 @@ Actualizado: 2026-12-09.
 - El primer miembro se crea localmente. Antes de fase 2 decidir cómo vincular/crear miembros en central y cómo migrar los existentes.
 - `WorkManager` no garantiza una hora exacta para avisos diarios; notifica lotes vencidos y los que caducan en 7 días, si Android concede notificaciones.
 - Fase 2: acordar alta de dispositivos, dirección de servidor, transporte seguro en LAN, copia de seguridad, reconciliación y pruebas de concurrencia.
-- El usuario aprobó integrar el rediseño probado como versión 0.2.0 en `develop` y `main`. Próxima versión 0.2.1: nombre visible «La Preperdespensa» bajo el icono de la app y propuesta de reposición al escanear un código existente, con opción de +1 o entrada manual por caducidades distintas.
+- Versión 0.2.0 integrada en `develop` y `main` y etiquetada `v0.2.0`. La 0.2.1 se trabaja en `fix/launcher-and-scan-replenishment`: nombre de lanzador «La Preperdespensa», icono explícito y propuesta de reposición al escanear un código existente.
+- Para el +1 tras escaneo, el usuario eligió **seleccionar un lote existente** y conservar su fecha; la alternativa manual crea un lote nuevo con fecha propia. El nombre faltaba en la pantalla de inicio del móvil (el dock del launcher puede ocultar etiquetas).
 
 ## Comandos
 - Java 17+ (JBR de Android Studio), SDK Android instalado, Gradle wrapper.

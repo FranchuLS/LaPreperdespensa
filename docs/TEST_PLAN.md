@@ -18,10 +18,11 @@ Los tests instrumentados de Room requieren móvil/emulador conectado:
 7. Escanear EAN/QR sin conexión de datos y sin Google Play Services; denegar permiso de cámara y comprobar entrada manual.
 8. En Android 13+: conceder/rechazar notificaciones. Forzar Worker desde pruebas o esperar su ejecución flexible; comprobar lotes caducados y dentro de 7 días.
 9. Girar pantalla, matar/restaurar proceso y revisar accesibilidad con TalkBack. Estas validaciones manuales completas siguen pendientes.
+10. En 0.2.1: escanear un código registrado antes de escribir el nombre; elegir un lote para +1 y comprobar que conserva su fecha y registra actor y evento. Repetir con «seguir añadiendo a mano» y una fecha diferente; comprobar que crea otro lote. Revisar la etiqueta «La Preperdespensa» en el escritorio (en el dock Android puede ocultar los nombres).
 
 ## Resultados observados
 
 - Compilación de APK y tests unitarios: correctos.
-- Tres tests instrumentados de Room pasaron en emulador Android API 37 (productos, búsqueda, lotes, resta y eliminación lógica).
+- En 0.2.1 pasan seis tests instrumentados en emulador Android API 37 (reposiciones en lote elegido, protección ante lote ajeno y producto eliminado, búsquedas, resta y etiqueta/icono del lanzador).
 - Instalación y apertura del APK: la pantalla inicial de registro apareció sin excepciones AndroidRuntime.
 - Pendiente la prueba de cámara/QR y notificaciones en un teléfono físico.
