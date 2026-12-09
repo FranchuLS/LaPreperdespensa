@@ -14,6 +14,7 @@ Actualizado: 2026-12-09.
 - «Revisar BD»: tres vistas paginadas, inventario activo, movimientos y eliminados.
 - GitHub público autorizado por el usuario, incluido el GIF: https://github.com/FranchuLS/LaPreperdespensa. Ramas `main` y `develop`; crear ramas de trabajo desde `develop`. Usar correo *noreply* de GitHub para los commits.
 - Dirección visual aprobada: «Despensa cálida» (crema, verde bosque, terracota, tarjetas limpias).
+- Antes de cualquier merge, entregar un APK para probar y esperar la confirmación del usuario. Las PR hacia `develop` o `main` generan un APK debug descargable en GitHub Actions.
 
 ## Estado real
 - Fase 1 implementada en Android: Room local, UI Compose, PIN local, navegación, escáner, aviso periódico e historial.
