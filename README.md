@@ -16,6 +16,14 @@ Inventario doméstico Android, offline primero. Kotlin, Jetpack Compose, Room y 
 
 El splash usa una copia local del GIF proporcionado por el usuario en `app/src/main/res/raw/splash.gif`; no se descarga al abrir la aplicación.
 
+## Ramas
+
+- `main`: versión base estable y rama predeterminada.
+- `develop`: rama de integración.
+- `feature/*` y `fix/*`: trabajo nuevo; se crean **desde `develop`** y regresan a `develop` mediante revisión.
+
+La interfaz usa la paleta «Despensa cálida»: crema, verde bosque y acentos terracota.
+
 ## Abrir y compilar
 
 Abrir la carpeta raíz en Android Studio, instalar Android SDK 35 y JDK 17+; `.\gradlew.bat :app:assembleDebug`.

@@ -12,6 +12,8 @@ Actualizado: 2026-12-09.
 - Cinco acciones del menú, vuelta al inicio e historial de alta/resta/borrado con autor y hora.
 - Reposición del mismo código: confirmar y crear lote nuevo en el producto existente.
 - «Revisar BD»: tres vistas paginadas, inventario activo, movimientos y eliminados.
+- GitHub público autorizado por el usuario, incluido el GIF: https://github.com/FranchuLS/LaPreperdespensa. Ramas `main` y `develop`; crear ramas de trabajo desde `develop`. Usar correo *noreply* de GitHub para los commits.
+- Dirección visual aprobada: «Despensa cálida» (crema, verde bosque, terracota, tarjetas limpias).
 
 ## Estado real
 - Fase 1 implementada en Android: Room local, UI Compose, PIN local, navegación, escáner, aviso periódico e historial.
@@ -19,6 +21,7 @@ Actualizado: 2026-12-09.
 - El primer miembro se crea localmente. Antes de fase 2 decidir cómo vincular/crear miembros en central y cómo migrar los existentes.
 - `WorkManager` no garantiza una hora exacta para avisos diarios; notifica lotes vencidos y los que caducan en 7 días, si Android concede notificaciones.
 - Fase 2: acordar alta de dispositivos, dirección de servidor, transporte seguro en LAN, copia de seguridad, reconciliación y pruebas de concurrencia.
+- Rediseño de UI en `feature/warm-pantry-ui`, probado y destinado a revisión/merge a `develop`. No mezclar directamente en `main`.
 
 ## Comandos
 - Java 17+ (JBR de Android Studio), SDK Android instalado, Gradle wrapper.

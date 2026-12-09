@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
@@ -21,15 +20,22 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import es.lapreperdespensa.data.InventoryRepository
+import es.lapreperdespensa.ui.components.FieldShape
+import es.lapreperdespensa.ui.components.LabelPill
+import es.lapreperdespensa.ui.components.PantryPage
+import es.lapreperdespensa.ui.components.SectionHeading
+import es.lapreperdespensa.ui.components.SoftPanel
+import es.lapreperdespensa.ui.theme.Muted
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 
 @Composable
 fun HistoryScreen(repository: InventoryRepository, onHome: () -> Unit) {
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        HistoryContent(repository)
-        OutlinedButton(onClick = onHome) { Text("Volver al menú") }
+    PantryPage("Historial", "DESPENSA / ACTIVIDAD", onHome) {
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 22.dp)) {
+            HistoryContent(repository)
+        }
     }
 }
 
@@ -38,22 +44,32 @@ fun HistoryContent(repository: InventoryRepository) {
     var page by remember { mutableIntStateOf(0) }
     val flow = remember(page) { repository.events(page) }
     val events by flow.collectAsStateWithLifecycle(initialValue = emptyList())
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Text("Historial", style = MaterialTheme.typography.headlineSmall)
-        Text("Altas, salidas y productos eliminados · página ${page + 1}")
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        SectionHeading("Cada cambio cuenta", "Quién hizo qué y cuándo, sin perder el contexto.")
+        Text("MOVIMIENTOS · PÁGINA ${page + 1}", style = MaterialTheme.typography.labelSmall, color = Muted)
+        if (events.isEmpty()) SoftPanel(Modifier.fillMaxWidth()) { Text("Aún no hay movimientos registrados.") }
         events.forEach { event ->
-            Card(Modifier.fillMaxWidth()) {
-                Column(Modifier.padding(12.dp)) {
-                    Text("${event.action} · ${event.snapshot}", style = MaterialTheme.typography.titleSmall)
-                    Text("Cambio ${event.delta} · ${event.actorName}")
+            SoftPanel(Modifier.fillMaxWidth()) {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    LabelPill(when (event.action) {
+                        "ADD" -> "NUEVA ENTRADA"
+                        "ADD_BATCH" -> "REPOSICIÓN"
+                        "SUBTRACT" -> "SALIDA"
+                        else -> "ELIMINADO"
+                    })
+                    Text(event.snapshot.substringBefore(" · "), style = MaterialTheme.typography.titleMedium)
+                    Text(event.snapshot.substringAfter(" · ", ""), style = MaterialTheme.typography.bodyMedium, color = Muted)
+                    Text("${if (event.delta > 0) "+" else ""}${event.delta} uds. · ${event.actorName}",
+                        style = MaterialTheme.typography.bodyMedium, color = Muted)
                     Text(Instant.ofEpochMilli(event.occurredAt).atZone(ZoneId.systemDefault())
-                        .format(DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm")))
+                        .format(DateTimeFormatter.ofPattern("dd/MM/yyyy · HH:mm")),
+                        style = MaterialTheme.typography.bodyMedium, color = Muted)
                 }
             }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedButton(enabled = page > 0, onClick = { page-- }) { Text("Anterior") }
-            OutlinedButton(enabled = events.size == 20, onClick = { page++ }) { Text("Siguiente") }
+            OutlinedButton(enabled = page > 0, onClick = { page-- }, shape = FieldShape) { Text("Anterior") }
+            OutlinedButton(enabled = events.size == 20, onClick = { page++ }, shape = FieldShape) { Text("Siguiente") }
         }
     }
 }
