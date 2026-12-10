@@ -4,6 +4,8 @@ import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import android.content.Context
+import java.time.LocalDate
+import java.time.ZoneId
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -95,5 +97,60 @@ class InventoryRepositoryTest {
         assertTrue(repository.delete(rice.id, actor))
         assertFalse(repository.addOneToBatch(rice.id, repository.batches(rice.id).first().single().id, actor))
         assertEquals(1, repository.batches(rice.id).first().single().quantity)
+    }
+
+    @Test fun expiryRemovesOnlyOverdueBatchAndWritesSingleSystemEvent() = runBlocking {
+        val today = LocalDate.now()
+        repository.add("Arroz", "Bolsa", "Alimentación", false, "R1", 3, today.minusDays(1).toString(), actor)
+        val product = repository.activeByBarcode("R1")!!
+        assertTrue(repository.addBatch(product.id, 4, today.toString(), actor))
+        assertTrue(repository.addBatch(product.id, 5, today.plusDays(15).toString(), actor))
+        val before = repository.batches(product.id).first()
+        assertEquals(9, repository.products("R1", "", null, 0).first().single().quantity)
+        assertEquals(2, repository.alerts(today).first().size)
+        assertFalse(repository.addOneToBatch(product.id, before.first { it.expiresOn == today.minusDays(1).toString() }.id, actor))
+
+        assertEquals(1, repository.expireOverdue(today))
+        assertEquals(0, repository.expireOverdue(today))
+        assertEquals(9, repository.products("R1", "", null, 0).first().single().quantity)
+        val after = repository.batches(product.id).first()
+        assertEquals(0, after.first { it.expiresOn == today.minusDays(1).toString() }.quantity)
+        assertEquals(4, after.first { it.expiresOn == today.toString() }.quantity)
+        assertEquals(5, after.first { it.expiresOn == today.plusDays(15).toString() }.quantity)
+        val expired = repository.events(0).first().filter { it.action == "EXPIRE" }.single()
+        assertEquals(-3, expired.delta)
+        assertEquals("system:expiry", expired.actorId)
+        assertEquals("Sistema", expired.actorName)
+        assertTrue(expired.snapshot.contains(today.minusDays(1).toString()))
+        assertEquals(1, repository.count("R1", "", null).first())
+    }
+
+    @Test fun productWithOnlyExpiredStockRemainsVisibleAtZero() = runBlocking {
+        val today = LocalDate.now()
+        repository.add("Leche", "", "Alimentación", false, "L1", 2, today.minusDays(1).toString(), actor)
+        val product = repository.activeByBarcode("L1")!!
+
+        assertEquals(0, repository.products("L1", "", null, 0).first().single().quantity)
+        assertEquals(1, repository.expireOverdue(today))
+        assertEquals(0, repository.products("L1", "", null, 0).first().single().quantity)
+        assertFalse(repository.subtract(product.id, actor))
+        assertTrue(repository.alerts(today).first().isEmpty())
+        assertEquals(1, repository.count("L1", "", null).first())
+    }
+
+    @Test fun oldHistoryIsHiddenWithoutDeletingEventsOrDeletedProducts() = runBlocking {
+        val today = LocalDate.now()
+        repository.add("Conserva", "", "Otros", false, "OLD", 1, null, actor)
+        val product = repository.activeByBarcode("OLD")!!
+        repository.delete(product.id, actor)
+        val oldTimestamp = today.minusMonths(2).minusDays(1)
+            .atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli()
+        db.inventoryDao().insertEvent(
+            InventoryEvent("old-event", product.id, null, actor.id, actor.name,
+                "SUBTRACT", -1, oldTimestamp, "Conserva · evento antiguo"),
+        )
+        assertFalse(repository.events(0, today).first().any { it.id == "old-event" })
+        assertTrue(db.inventoryDao().events(0L, 20, 0).first().any { it.id == "old-event" })
+        assertEquals("Ana", repository.deletedProducts(0).first().single().deletedBy)
     }
 }

@@ -45,7 +45,9 @@ fun HistoryContent(repository: InventoryRepository) {
     val flow = remember(page) { repository.events(page) }
     val events by flow.collectAsStateWithLifecycle(initialValue = emptyList())
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        SectionHeading("Cada cambio cuenta", "Quién hizo qué y cuándo, sin perder el contexto.")
+        SectionHeading("Cada cambio cuenta", "Movimientos de los últimos dos meses.")
+        Text("Los eventos anteriores se conservan para auditoría, pero no se muestran aquí.",
+            style = MaterialTheme.typography.bodyMedium, color = Muted)
         Text("MOVIMIENTOS · PÁGINA ${page + 1}", style = MaterialTheme.typography.labelSmall, color = Muted)
         if (events.isEmpty()) SoftPanel(Modifier.fillMaxWidth()) { Text("Aún no hay movimientos registrados.") }
         events.forEach { event ->
@@ -55,6 +57,7 @@ fun HistoryContent(repository: InventoryRepository) {
                         "ADD" -> "NUEVA ENTRADA"
                         "ADD_BATCH" -> "REPOSICIÓN"
                         "SUBTRACT" -> "SALIDA"
+                        "EXPIRE" -> "CADUCADO"
                         else -> "ELIMINADO"
                     })
                     Text(event.snapshot.substringBefore(" · "), style = MaterialTheme.typography.titleMedium)

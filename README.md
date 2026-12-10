@@ -11,7 +11,8 @@ Inventario doméstico Android, offline primero. Kotlin, Jetpack Compose, Room y 
 - Inventario paginado en bloques de 20; detalle por lote. En «Revisar BD» se elige entre inventario, movimientos y eliminados.
 - Restar una unidad con confirmación (prioriza lote que antes caduca); eliminación lógica completa con confirmación.
 - Historial persistente de acciones con autor, fecha y snapshot del producto.
-- Escáner de cámara integrado offline y recordatorio diario flexible de caducidades a 7 días.
+- Escáner de cámara integrado offline y recordatorio diario flexible de caducidades dentro de 30 días.
+- Menú de alertas por lote: amarillo (30 días), naranja (15), rojo (7) y morado (2). Los lotes vencidos se retiran del stock al día siguiente con movimiento auditable. Se muestran dos meses de movimientos; los eventos antiguos se conservan en la base.
 
 **No incluye aún la sincronización ni un servidor central.** Los PIN de esta fase son locales, no credenciales de red.
 
