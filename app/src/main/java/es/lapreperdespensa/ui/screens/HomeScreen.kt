@@ -22,6 +22,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.automirrored.rounded.Logout
 import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.NotificationsActive
 import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.Group
 import androidx.compose.material.icons.rounded.History
@@ -57,11 +58,14 @@ import es.lapreperdespensa.ui.theme.Muted
 import es.lapreperdespensa.ui.theme.Paper
 import es.lapreperdespensa.ui.theme.Sand
 import es.lapreperdespensa.ui.theme.Terracotta
+import java.time.LocalDate
 
 @Composable
 fun HomeScreen(repository: InventoryRepository, name: String, onNavigate: (String) -> Unit, onLogout: () -> Unit) {
     val countFlow = remember(repository) { repository.count("", "", null) }
     val count by countFlow.collectAsStateWithLifecycle(initialValue = 0)
+    val alertsFlow = remember(repository) { repository.alerts(LocalDate.now()) }
+    val alerts by alertsFlow.collectAsStateWithLifecycle(initialValue = emptyList())
     Column(
         Modifier.fillMaxSize().background(Cream).safeDrawingPadding()
             .verticalScroll(rememberScrollState()).padding(horizontal = 22.dp),
@@ -115,6 +119,8 @@ fun HomeScreen(repository: InventoryRepository, name: String, onNavigate: (Strin
         Spacer(Modifier.height(27.dp))
         SectionHeading("Tu espacio", "Actividad y miembros del hogar.")
         Spacer(Modifier.height(12.dp))
+        UtilityRow("Alertas · ${alerts.size} lotes", Icons.Rounded.NotificationsActive) { onNavigate("alerts") }
+        Spacer(Modifier.height(9.dp))
         UtilityRow("Historial de movimientos", Icons.Rounded.History) { onNavigate("history") }
         Spacer(Modifier.height(9.dp))
         UtilityRow("Miembros de casa", Icons.Rounded.Group) { onNavigate("members") }

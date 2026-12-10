@@ -19,10 +19,12 @@ Los tests instrumentados de Room requieren móvil/emulador conectado:
 8. En Android 13+: conceder/rechazar notificaciones. Forzar Worker desde pruebas o esperar su ejecución flexible; comprobar lotes caducados y dentro de 7 días.
 9. Girar pantalla, matar/restaurar proceso y revisar accesibilidad con TalkBack. Estas validaciones manuales completas siguen pendientes.
 10. En 0.2.1: escanear un código registrado antes de escribir el nombre; elegir un lote para +1 y comprobar que conserva su fecha y registra actor y evento. Repetir con «seguir añadiendo a mano» y una fecha diferente; comprobar que crea otro lote. Revisar la etiqueta «La Preperdespensa» en el escritorio (en el dock Android puede ocultar los nombres).
+11. En 0.3.0: comprobar las franjas de 30, 15, 7 y 2 días y que hoy se mantiene activo; al día siguiente retirar únicamente el lote vencido, dejar los demás y el producto activos, comprobar evento «Sistema» y evitar un segundo evento al repetir la tarea. Comprobar que movimientos de más de dos meses se ocultan sin borrarse de Room. Reabrir tras el cambio de día y comprobar stock.
 
 ## Resultados observados
 
 - Compilación de APK y tests unitarios: correctos.
 - En 0.2.1 pasan seis tests instrumentados en emulador Android API 37 (reposiciones en lote elegido, protección ante lote ajeno y producto eliminado, búsquedas, resta y etiqueta/icono del lanzador).
+- En 0.3.0 pasan nueve tests instrumentados en emulador Android API 37, incluyendo retirada idempotente por lote, stock cero, actor «Sistema», ventana de historial y conservación de eventos antiguos.
 - Instalación y apertura del APK: la pantalla inicial de registro apareció sin excepciones AndroidRuntime.
 - Pendiente la prueba de cámara/QR y notificaciones en un teléfono físico.

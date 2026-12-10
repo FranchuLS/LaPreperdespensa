@@ -14,12 +14,14 @@ import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
 import es.lapreperdespensa.PreperApp
 import es.lapreperdespensa.MainActivity
-import es.lapreperdespensa.util.ExpiryWindow
 import java.time.LocalDate
 
 class ExpiryWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
     override suspend fun doWork(): Result = try {
-        val batches = (applicationContext as PreperApp).repository.expiring(ExpiryWindow.cutoff(LocalDate.now()))
+        val today = LocalDate.now()
+        val repository = (applicationContext as PreperApp).repository
+        repository.expireOverdue(today)
+        val batches = repository.expiring(today)
         val manager = applicationContext.getSystemService(NotificationManager::class.java)
         manager.createNotificationChannel(NotificationChannel("expiry", "Caducidades", NotificationManager.IMPORTANCE_DEFAULT))
         if (batches.isNotEmpty() &&
@@ -28,12 +30,12 @@ class ExpiryWorker(context: Context, params: WorkerParameters) : CoroutineWorker
             val text = batches.take(3).joinToString(", ") { "${it.productName} (${it.expiresOn})" }
             val openApp = PendingIntent.getActivity(
                 applicationContext, 1001,
-                Intent(applicationContext, MainActivity::class.java),
+                Intent(applicationContext, MainActivity::class.java).putExtra("open_alerts", true),
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
             )
             val notification = NotificationCompat.Builder(applicationContext, "expiry")
                 .setSmallIcon(android.R.drawable.ic_dialog_info)
-                .setContentTitle("${batches.size} lotes próximos a caducar")
+                .setContentTitle("${batches.size} lotes caducan en 30 días o menos")
                 .setContentText(text).setStyle(NotificationCompat.BigTextStyle().bigText(text))
                 .setContentIntent(openApp).setAutoCancel(true).build()
             manager.notify(1001, notification)
