@@ -6,6 +6,7 @@ Inventario doméstico Android, offline primero. Kotlin, Jetpack Compose, Room y 
 
 - Splash animado y acceso local por nombre/PIN (sesión conservada hasta cerrar sesión).
 - Añadir producto, descripción, categoría, reserva/diario, código/QR y lote con cantidad y caducidad opcional.
+- Si se escanea primero un código ya registrado, se puede sumar una unidad a un lote elegido (mantiene su caducidad) o seguir a mano para crear un lote con fecha diferente.
 - Búsqueda aproximada por nombre o descripción, exacta por código; filtros por tipo y reserva.
 - Inventario paginado en bloques de 20; detalle por lote. En «Revisar BD» se elige entre inventario, movimientos y eliminados.
 - Restar una unidad con confirmación (prioriza lote que antes caduca); eliminación lógica completa con confirmación.
