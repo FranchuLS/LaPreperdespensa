@@ -9,13 +9,14 @@ import es.lapreperdespensa.alarm.ExpiryWorker
 import es.lapreperdespensa.data.InventoryDatabase
 import es.lapreperdespensa.data.InventoryRepository
 import es.lapreperdespensa.data.MIGRATION_1_2
+import es.lapreperdespensa.data.MIGRATION_2_3
 import es.lapreperdespensa.data.SessionStore
 import java.util.concurrent.TimeUnit
 
 class PreperApp : Application() {
     val database by lazy {
         Room.databaseBuilder(this, InventoryDatabase::class.java, "preperdespensa.db")
-            .addMigrations(MIGRATION_1_2)
+            .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
             .build()
     }
     val repository by lazy { InventoryRepository(database) }

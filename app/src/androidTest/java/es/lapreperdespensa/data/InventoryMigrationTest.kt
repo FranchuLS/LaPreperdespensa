@@ -28,15 +28,31 @@ class InventoryMigrationTest {
             close()
         }
 
-        helper.runMigrationsAndValidate(name, 2, true, MIGRATION_1_2).close()
+        helper.runMigrationsAndValidate(name, 3, true, MIGRATION_1_2, MIGRATION_2_3).close()
         val db = Room.databaseBuilder(instrumentation.targetContext, InventoryDatabase::class.java, name)
-            .addMigrations(MIGRATION_1_2).build()
+            .addMigrations(MIGRATION_1_2, MIGRATION_2_3).build()
         try {
             val dao = db.inventoryDao()
             assertEquals(4, dao.products("", "", null, "2026-12-11", 20, 0).first().single().quantity)
             assertEquals("local-hash", dao.memberByName("Ana")!!.pinHash)
             assertEquals("Agua antigua", dao.events(0, 20, 0).first().single().snapshot)
             assertTrue(dao.pendingSyncOperations().isEmpty())
+        } finally {
+            db.close()
+        }
+    }
+
+    @Test fun migrationFromSecondVersionRetainsPendingOperations() = runBlocking {
+        helper.createDatabase(name, 2).apply {
+            execSQL("INSERT INTO sync_outbox (id, protocolVersion, productId, batchId, actorId, actorName, action, delta, occurredAt, productName, description, type, reserve, barcode, expiresOn, deletedAt) VALUES ('op1', 1, 'p1', 'b1', 'm1', 'Ana', 'ADD', 1, 1000, 'Agua', '', 'Otros', 0, NULL, NULL, NULL)")
+            close()
+        }
+        helper.runMigrationsAndValidate(name, 3, true, MIGRATION_2_3).close()
+        val db = Room.databaseBuilder(instrumentation.targetContext, InventoryDatabase::class.java, name)
+            .addMigrations(MIGRATION_1_2, MIGRATION_2_3).build()
+        try {
+            assertEquals("op1", db.inventoryDao().pendingSyncOperations().single().id)
+            assertTrue(db.inventoryDao().acceptedSince(0, 100).isEmpty())
         } finally {
             db.close()
         }

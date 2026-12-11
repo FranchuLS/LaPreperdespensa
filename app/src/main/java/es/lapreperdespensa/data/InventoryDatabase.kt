@@ -73,6 +73,22 @@ data class SyncOperation(
     val deletedAt: Long?,
 )
 
+// Only accepted operations appear in the shared sequence. Rejected operation IDs
+// have a separate, durable receipt, so retries cannot change their outcome.
+@Entity(tableName = "sync_log", indices = [Index(value = ["operationId"], unique = true)])
+data class SyncLogEntry(
+    @PrimaryKey(autoGenerate = true) val sequence: Long = 0,
+    val operationId: String,
+    val payload: String,
+)
+
+@Entity(tableName = "sync_rejections")
+data class SyncRejection(
+    @PrimaryKey val operationId: String,
+    val payload: String,
+    val reason: String,
+)
+
 data class ProductWithQuantity(
     val id: String,
     val name: String,
@@ -109,6 +125,9 @@ interface InventoryDao {
 
     @Query("SELECT * FROM members WHERE name = :name LIMIT 1")
     suspend fun memberByName(name: String): Member?
+
+    @Query("SELECT * FROM members WHERE id = :id LIMIT 1")
+    suspend fun memberById(id: String): Member?
 
     @Insert(onConflict = OnConflictStrategy.ABORT)
     suspend fun insertMember(member: Member)
@@ -148,11 +167,29 @@ interface InventoryDao {
     suspend fun softDelete(id: String, timestamp: Long): Int
     @Insert suspend fun insertEvent(event: InventoryEvent)
 
+    @Query("SELECT * FROM events WHERE id = :id LIMIT 1")
+    suspend fun eventById(id: String): InventoryEvent?
+
     @Insert(onConflict = OnConflictStrategy.ABORT)
     suspend fun insertSyncOperation(operation: SyncOperation)
 
     @Query("SELECT * FROM sync_outbox ORDER BY occurredAt, id")
     suspend fun pendingSyncOperations(): List<SyncOperation>
+
+    @Query("SELECT * FROM sync_log WHERE operationId = :id LIMIT 1")
+    suspend fun acceptedOperation(id: String): SyncLogEntry?
+
+    @Query("SELECT * FROM sync_rejections WHERE operationId = :id LIMIT 1")
+    suspend fun rejectedOperation(id: String): SyncRejection?
+
+    @Insert(onConflict = OnConflictStrategy.ABORT)
+    suspend fun insertAccepted(entry: SyncLogEntry): Long
+
+    @Insert(onConflict = OnConflictStrategy.ABORT)
+    suspend fun insertRejected(entry: SyncRejection)
+
+    @Query("SELECT * FROM sync_log WHERE sequence > :cursor ORDER BY sequence LIMIT :limit")
+    suspend fun acceptedSince(cursor: Long, limit: Int): List<SyncLogEntry>
 
     @Query("SELECT * FROM events WHERE occurredAt >= :since ORDER BY occurredAt DESC, id DESC LIMIT :limit OFFSET :offset")
     fun events(since: Long, limit: Int, offset: Int): Flow<List<InventoryEvent>>
@@ -173,7 +210,12 @@ interface InventoryDao {
     suspend fun overdueBatches(today: String): List<ExpiringBatch>
 }
 
-@Database(entities = [Member::class, Product::class, Batch::class, InventoryEvent::class, SyncOperation::class], version = 2, exportSchema = true)
+@Database(
+    entities = [Member::class, Product::class, Batch::class, InventoryEvent::class,
+        SyncOperation::class, SyncLogEntry::class, SyncRejection::class],
+    version = 3,
+    exportSchema = true,
+)
 abstract class InventoryDatabase : RoomDatabase() {
     abstract fun inventoryDao(): InventoryDao
 }

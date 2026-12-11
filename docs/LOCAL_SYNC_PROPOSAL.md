@@ -1,6 +1,6 @@
 # Propuesta para 0.4.0 — sincronización doméstica
 
-> Implementación incremental. Hay una cola de operaciones locales y migración Room; **no hay servidor, emparejamiento, transporte ni sincronización entre móviles** en esta rama.
+> Implementación incremental. Hay una cola de operaciones locales, migraciones Room y un procesador de operaciones del central aún sin exponer a la red; **no hay servidor, emparejamiento, transporte ni sincronización entre móviles** en esta rama.
 > La rama incluye los cambios de la 0.3.0, ya probada por el usuario e integrada en `develop` y `main`. La 0.4.0 sigue pendiente de implementación, APK y aprobación antes de integrarla.
 
 ## Confirmado
@@ -68,4 +68,11 @@ Fuentes oficiales: [permiso LAN](https://developer.android.com/privacy-and-secur
 - Room v2 añade `sync_outbox`, sin borrar ni modificar las tablas de inventario, miembros o historial; `MIGRATION_1_2` conserva los datos de la 0.3.0. Los eventos antiguos permanecen como historial **local**: no se convierten ficticiamente en operaciones replicables a partir de una instantánea de texto.
 - Alta, reposición, resta y eliminación crean un registro estructurado pendiente **con el mismo ID que el evento**, dentro de su transacción Room. Incluye IDs de producto/lote/actor, datos del producto, fecha del lote, cantidad y momento de eliminación cuando procede; nunca salt ni hash del PIN.
 - La cola no se vacía, confirma, transmite ni aplica desde otro móvil. Las retiradas automáticas por caducidad siguen siendo locales y **no se ponen en la cola de los clientes**, para evitar retiradas repetidas hasta que exista un central capaz de originarlas una sola vez. No mostrar todavía estas operaciones como sincronizadas.
-- Siguiente paso: identidad de dispositivo y permisos del central, validación e idempotencia con secuencia confirmada, recepción de operaciones y reconciliación de vistas locales antes de abrir un servicio LAN. Probar en dispositivos y entregar APK de 0.4.0 **solo cuando el flujo completo sea comprobable**.
+- Siguiente paso: identidad de dispositivo y permisos del central, recepción de operaciones y reconciliación de vistas locales antes de abrir un servicio LAN. Probar en dispositivos y entregar APK de 0.4.0 **solo cuando el flujo completo sea comprobable**.
+
+## Segundo incremento: validación central sin red
+
+- Room v3 incorpora `sync_log` (operaciones aceptadas con secuencia) y `sync_rejections` (rechazos estables por ID), con migración 2→3. Los reintentos del mismo ID y contenido devuelven el mismo resultado; el mismo ID con otro contenido no se aplica.
+- `CentralInventoryProcessor` recibe una identidad de miembro **ya autenticada por el llamador**, comprueba la coincidencia del autor y valida la operación antes de cambiar stock. No hay un llamador de red ni autenticación de dispositivos implementados: no usar directamente el ID afirmado por un cliente como credencial.
+- Restas concurrentes sobre la última unidad: una se acepta y la otra se rechaza; productos creados offline con el mismo código quedan en conflicto. La secuencia y el evento se insertan en la misma transacción que el cambio de stock. La fecha de caducidad y el lote prioritario se verifican en el central.
+- El contrato v1 usa una representación JSON posicional y acotada; no incorpora `salt` ni `pinHash`. **No es una garantía de sincronización:** faltan TLS, emparejamiento, autorización de dispositivos, entrega a clientes, estado visible, recuperación y pruebas reales en el S21.
