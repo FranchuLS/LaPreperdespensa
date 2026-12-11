@@ -153,4 +153,36 @@ class InventoryRepositoryTest {
         assertTrue(db.inventoryDao().events(0L, 20, 0).first().any { it.id == "old-event" })
         assertEquals("Ana", repository.deletedProducts(0).first().single().deletedBy)
     }
+
+    @Test fun localEditsQueueStructuredOperationsAtomicallyWithEvents() = runBlocking {
+        repository.add("Agua", "Botellas", "Alimentación", true, "SYNC", 2, "2030-01-01", actor)
+        val product = repository.activeByBarcode("SYNC")!!
+        assertTrue(repository.addBatch(product.id, 3, null, actor))
+        assertTrue(repository.addOneToBatch(product.id, repository.batches(product.id).first().first { it.expiresOn == null }.id, actor))
+        assertTrue(repository.subtract(product.id, actor))
+        assertTrue(repository.delete(product.id, actor))
+        assertFalse(repository.subtract(product.id, actor))
+
+        val pending = repository.pendingSyncOperations()
+        val events = repository.events(0).first()
+        assertEquals(5, pending.size)
+        assertEquals(events.map { it.id }.toSet(), pending.map { it.id }.toSet())
+        assertTrue(pending.all { it.protocolVersion == 1 && it.actorId == actor.id && it.actorName == actor.name })
+        assertTrue(pending.all { it.productId == product.id && it.barcode == "SYNC" && it.productName == "Agua" })
+        assertEquals(2, pending.count { it.action == "ADD_BATCH" })
+        assertEquals("2030-01-01", pending.single { it.action == "ADD" }.expiresOn)
+        assertEquals(-1, pending.single { it.action == "SUBTRACT" }.delta)
+        assertTrue(pending.single { it.action == "DELETE" }.deletedAt != null)
+        assertEquals(0, repository.products("", "", null, 0).first().size)
+    }
+
+    @Test fun invalidChangesNeverCreateOutboxEntries() = runBlocking {
+        repository.add("Leche", "", "Otros", false, "EMPTY", 1, null, actor)
+        val product = repository.activeByBarcode("EMPTY")!!
+        assertTrue(repository.subtract(product.id, actor))
+        val before = repository.pendingSyncOperations().size
+        assertFalse(repository.subtract(product.id, actor))
+        assertFalse(repository.addOneToBatch(product.id, "missing", actor))
+        assertEquals(before, repository.pendingSyncOperations().size)
+    }
 }

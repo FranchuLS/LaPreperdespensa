@@ -26,5 +26,6 @@ Los tests instrumentados de Room requieren móvil/emulador conectado:
 - Compilación de APK y tests unitarios: correctos.
 - En 0.2.1 pasan seis tests instrumentados en emulador Android API 37 (reposiciones en lote elegido, protección ante lote ajeno y producto eliminado, búsquedas, resta y etiqueta/icono del lanzador).
 - En 0.3.0 pasan nueve tests instrumentados en emulador Android API 37, incluyendo retirada idempotente por lote, stock cero, actor «Sistema», ventana de historial y conservación de eventos antiguos.
+- En el primer incremento de 0.4.0 pasan doce tests instrumentados en emulador Android API 37: migración Room 1→2 con inventario, miembros e historial preservados y cola nueva vacía; operaciones manuales estructuradas con mismo ID que el evento; intentos inválidos sin nuevas entradas. También pasan compilación y tests unitarios. **No se ha probado sincronización entre móviles porque todavía no existe.**
 - Instalación y apertura del APK: la pantalla inicial de registro apareció sin excepciones AndroidRuntime.
 - Pendiente la prueba de cámara/QR y notificaciones en un teléfono físico.

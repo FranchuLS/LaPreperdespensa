@@ -21,6 +21,7 @@ class InventoryRepository(private val db: InventoryDatabase) {
     fun deletedProducts(page: Int) = dao.deletedProducts(20, page * 20)
     fun deletedCount() = dao.deletedCount()
     fun members() = dao.members()
+    suspend fun pendingSyncOperations() = dao.pendingSyncOperations()
     suspend fun memberByName(name: String) = dao.memberByName(name.trim())
     suspend fun register(member: Member) = dao.insertMember(member)
     suspend fun expiring(today: LocalDate) = alerts(today).first()
@@ -40,7 +41,7 @@ class InventoryRepository(private val db: InventoryDatabase) {
             }
             dao.insertProduct(product)
             dao.insertBatch(batch)
-            dao.insertEvent(event(product, batch.id, actor, "ADD", quantity))
+            recordLocalChange(product, batch, event(product, batch.id, actor, "ADD", quantity))
         }
     }
 
@@ -50,7 +51,7 @@ class InventoryRepository(private val db: InventoryDatabase) {
         if (product.deletedAt != null) return@withTransaction false
         val batch = Batch(UUID.randomUUID().toString(), product.id, quantity, expiresOn)
         dao.insertBatch(batch)
-        dao.insertEvent(event(product, batch.id, actor, "ADD_BATCH", quantity))
+        recordLocalChange(product, batch, event(product, batch.id, actor, "ADD_BATCH", quantity))
         true
     }
 
@@ -61,7 +62,7 @@ class InventoryRepository(private val db: InventoryDatabase) {
         if (batch.productId != productId || (batch.expiresOn != null && batch.expiresOn < LocalDate.now().toString())) return@withTransaction false
         require(batch.quantity < Int.MAX_VALUE) { "El lote ha alcanzado la cantidad máxima" }
         dao.setQuantity(batch.id, batch.quantity + 1)
-        dao.insertEvent(event(product, batch.id, actor, "ADD_BATCH", 1))
+        recordLocalChange(product, batch, event(product, batch.id, actor, "ADD_BATCH", 1))
         true
     }
 
@@ -70,7 +71,7 @@ class InventoryRepository(private val db: InventoryDatabase) {
         if (product.deletedAt != null) return@withTransaction false
         val batch = dao.availableBatches(productId, LocalDate.now().toString()).firstOrNull() ?: return@withTransaction false
         dao.setQuantity(batch.id, batch.quantity - 1)
-        dao.insertEvent(event(product, batch.id, actor, "SUBTRACT", -1))
+        recordLocalChange(product, batch, event(product, batch.id, actor, "SUBTRACT", -1))
         true
     }
 
@@ -78,8 +79,9 @@ class InventoryRepository(private val db: InventoryDatabase) {
         val product = dao.product(productId) ?: return@withTransaction false
         if (product.deletedAt != null) return@withTransaction false
         val remaining = dao.availableBatches(productId, LocalDate.now().toString()).sumOf { it.quantity }
-        if (dao.softDelete(productId, System.currentTimeMillis()) != 1) return@withTransaction false
-        dao.insertEvent(event(product, null, actor, "DELETE", -remaining))
+        val deletedAt = System.currentTimeMillis()
+        if (dao.softDelete(productId, deletedAt) != 1) return@withTransaction false
+        recordLocalChange(product.copy(deletedAt = deletedAt), null, event(product, null, actor, "DELETE", -remaining))
         true
     }
 
@@ -98,6 +100,23 @@ class InventoryRepository(private val db: InventoryDatabase) {
 
     private companion object {
         val SYSTEM_ACTOR = Member("system:expiry", "Sistema", "", "")
+    }
+
+    // Called only inside the same Room transaction as the inventory change.
+    // Automatic expiry is intentionally not queued on every client: only a future
+    // central may originate the authoritative EXPIRE operation.
+    private suspend fun recordLocalChange(product: Product, batch: Batch?, event: InventoryEvent) {
+        dao.insertEvent(event)
+        dao.insertSyncOperation(
+            SyncOperation(
+                id = event.id, protocolVersion = 1, productId = product.id, batchId = batch?.id,
+                actorId = event.actorId, actorName = event.actorName, action = event.action,
+                delta = event.delta, occurredAt = event.occurredAt,
+                productName = product.name, description = product.description,
+                type = product.type, reserve = product.reserve, barcode = product.barcode,
+                expiresOn = batch?.expiresOn, deletedAt = product.deletedAt,
+            ),
+        )
     }
 
     private fun event(product: Product, batchId: String?, actor: Member, action: String, delta: Int) =

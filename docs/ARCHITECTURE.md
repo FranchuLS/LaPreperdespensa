@@ -17,9 +17,11 @@ Kotlin 2.0 era correcto pero no reciente: Kotlin 2.5.0 es estable (diciembre 202
 - Lecturas vienen de Room como fuente local; pantallas no acceden al DAO. El borrado no destruye lotes ni eventos; se oculta del inventario.
 - «Revisar BD» ofrece tres proyecciones paginadas: activos (20 por página), movimientos recientes (20) y productos eliminados (20, con autor del evento de borrado). La pantalla de alertas muestra lotes con fecha entre hoy y 30 días: 16–30 amarillo, 8–15 naranja, 3–7 rojo y 0–2 morado.
 
-## Fase 2: diseño, todavía NO implementado
+## Fase 2: cola local iniciada; transporte y reconciliación NO implementados
 
 Un móvil designado manualmente Central alojaría un servicio LAN; otros son Clientes. Nada de compartir el archivo SQLite por red. El contrato de sincronización propuesto envía eventos con UUID idempotente y cursor de servidor; el central asigna secuencia monotónica, confirma operaciones y devuelve deltas. Operaciones de cantidad por lote, no «última escritura gana» para contadores; tombstones para borrados. Si dos dispositivos restan simultáneamente la última unidad, el central debe rechazar o compensar el excedente y comunicar el conflicto. Subida al reconectar y descarga al abrir además de comprobación diaria flexible. TLS/pareado y autenticación de miembros deben diseñarse antes de exponer el servicio, incluso en Wi‑Fi doméstica. Requiere política explícita para disponibilidad, copias de seguridad y recuperación del móvil central.
+
+Primer incremento 0.4.0: esquema Room v2 con `sync_outbox` y migración 1→2. Las ediciones locales manuales insertan evento y operación estructurada con el mismo UUID en una transacción; no se replican aún ni se eliminan al volver a abrir. El PIN y su hash se quedan en `members` local; las expiraciones automáticas permanecen locales hasta definir el evento autoritativo del central. La 0.3.0 sigue siendo completamente local y sus eventos antiguos no se reinterpretan como operaciones sincronizables.
 
 ## Referencias
 

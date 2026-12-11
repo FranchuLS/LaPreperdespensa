@@ -8,11 +8,16 @@ import androidx.work.WorkManager
 import es.lapreperdespensa.alarm.ExpiryWorker
 import es.lapreperdespensa.data.InventoryDatabase
 import es.lapreperdespensa.data.InventoryRepository
+import es.lapreperdespensa.data.MIGRATION_1_2
 import es.lapreperdespensa.data.SessionStore
 import java.util.concurrent.TimeUnit
 
 class PreperApp : Application() {
-    val database by lazy { Room.databaseBuilder(this, InventoryDatabase::class.java, "preperdespensa.db").build() }
+    val database by lazy {
+        Room.databaseBuilder(this, InventoryDatabase::class.java, "preperdespensa.db")
+            .addMigrations(MIGRATION_1_2)
+            .build()
+    }
     val repository by lazy { InventoryRepository(database) }
     val session by lazy { SessionStore(this, repository) }
 

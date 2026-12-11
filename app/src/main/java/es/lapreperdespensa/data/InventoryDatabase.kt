@@ -51,6 +51,28 @@ data class InventoryEvent(
     val snapshot: String,
 )
 
+// Pending local intent. This is not a network request until a central has been paired.
+// In particular, it never contains Member.salt or Member.pinHash.
+@Entity(tableName = "sync_outbox", indices = [Index("occurredAt")])
+data class SyncOperation(
+    @PrimaryKey val id: String,
+    val protocolVersion: Int,
+    val productId: String,
+    val batchId: String?,
+    val actorId: String,
+    val actorName: String,
+    val action: String,
+    val delta: Int,
+    val occurredAt: Long,
+    val productName: String,
+    val description: String,
+    val type: String,
+    val reserve: Boolean,
+    val barcode: String?,
+    val expiresOn: String?,
+    val deletedAt: Long?,
+)
+
 data class ProductWithQuantity(
     val id: String,
     val name: String,
@@ -126,6 +148,12 @@ interface InventoryDao {
     suspend fun softDelete(id: String, timestamp: Long): Int
     @Insert suspend fun insertEvent(event: InventoryEvent)
 
+    @Insert(onConflict = OnConflictStrategy.ABORT)
+    suspend fun insertSyncOperation(operation: SyncOperation)
+
+    @Query("SELECT * FROM sync_outbox ORDER BY occurredAt, id")
+    suspend fun pendingSyncOperations(): List<SyncOperation>
+
     @Query("SELECT * FROM events WHERE occurredAt >= :since ORDER BY occurredAt DESC, id DESC LIMIT :limit OFFSET :offset")
     fun events(since: Long, limit: Int, offset: Int): Flow<List<InventoryEvent>>
 
@@ -145,7 +173,7 @@ interface InventoryDao {
     suspend fun overdueBatches(today: String): List<ExpiringBatch>
 }
 
-@Database(entities = [Member::class, Product::class, Batch::class, InventoryEvent::class], version = 1, exportSchema = true)
+@Database(entities = [Member::class, Product::class, Batch::class, InventoryEvent::class, SyncOperation::class], version = 2, exportSchema = true)
 abstract class InventoryDatabase : RoomDatabase() {
     abstract fun inventoryDao(): InventoryDao
 }

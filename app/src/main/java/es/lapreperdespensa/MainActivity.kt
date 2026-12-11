@@ -115,7 +115,7 @@ private fun Root(app: PreperApp, openAlerts: Boolean, onRequestNotifications: ()
     val state by sessionViewModel.uiState.collectAsStateWithLifecycle()
     val actor = state.actor
     var splash by remember { mutableStateOf(true) }
-    LaunchedEffect(Unit) { delay(4100); splash = false }
+    LaunchedEffect(Unit) { delay(5100); splash = false }
     if (splash) {
         Splash()
     } else if (!state.ready) {

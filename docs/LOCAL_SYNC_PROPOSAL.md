@@ -1,6 +1,6 @@
 # Propuesta para 0.4.0 — sincronización doméstica
 
-> Diseño en preparación. **No hay servidor ni sincronización implementados** en esta rama.
+> Implementación incremental. Hay una cola de operaciones locales y migración Room; **no hay servidor, emparejamiento, transporte ni sincronización entre móviles** en esta rama.
 > La rama incluye los cambios de la 0.3.0, ya probada por el usuario e integrada en `develop` y `main`. La 0.4.0 sigue pendiente de implementación, APK y aprobación antes de integrarla.
 
 ## Confirmado
@@ -61,3 +61,11 @@ Fuentes oficiales: [permiso LAN](https://developer.android.com/privacy-and-secur
 2. Servicio local del central y emparejamiento cifrado/autorizado. No exponerlo a Internet ni aceptar clientes solo por pertenecer a la Wi‑Fi.
 3. Cliente con sincronización al abrir/reconectar y manual; estado pendiente/confirmado/conflicto, recuperación tras cortes de red y pruebas con dos o más dispositivos.
 4. APK de prueba de 0.4.0 antes de cualquier merge, con instrucciones para probar fuera de casa y al regresar.
+
+## Primer incremento en la rama (aún no apto para sincronizar)
+
+- Splash de la 0.4.0: 5,1 segundos, un segundo más que la 0.3.0. Versión de desarrollo `0.4.0` (`versionCode` 5).
+- Room v2 añade `sync_outbox`, sin borrar ni modificar las tablas de inventario, miembros o historial; `MIGRATION_1_2` conserva los datos de la 0.3.0. Los eventos antiguos permanecen como historial **local**: no se convierten ficticiamente en operaciones replicables a partir de una instantánea de texto.
+- Alta, reposición, resta y eliminación crean un registro estructurado pendiente **con el mismo ID que el evento**, dentro de su transacción Room. Incluye IDs de producto/lote/actor, datos del producto, fecha del lote, cantidad y momento de eliminación cuando procede; nunca salt ni hash del PIN.
+- La cola no se vacía, confirma, transmite ni aplica desde otro móvil. Las retiradas automáticas por caducidad siguen siendo locales y **no se ponen en la cola de los clientes**, para evitar retiradas repetidas hasta que exista un central capaz de originarlas una sola vez. No mostrar todavía estas operaciones como sincronizadas.
+- Siguiente paso: identidad de dispositivo y permisos del central, validación e idempotencia con secuencia confirmada, recepción de operaciones y reconciliación de vistas locales antes de abrir un servicio LAN. Probar en dispositivos y entregar APK de 0.4.0 **solo cuando el flujo completo sea comprobable**.
