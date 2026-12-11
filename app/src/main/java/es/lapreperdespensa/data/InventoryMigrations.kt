@@ -32,3 +32,12 @@ val MIGRATION_2_3 = object : Migration(2, 3) {
         )
     }
 }
+
+val MIGRATION_3_4 = object : Migration(3, 4) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL(
+            "CREATE TABLE IF NOT EXISTS `authorized_devices` (`keyId` TEXT NOT NULL, `publicKey` TEXT NOT NULL, `memberId` TEXT NOT NULL, `lastSeenAt` INTEGER, `revokedAt` INTEGER, PRIMARY KEY(`keyId`))",
+        )
+        db.execSQL("CREATE INDEX IF NOT EXISTS `index_authorized_devices_memberId` ON `authorized_devices` (`memberId`)")
+    }
+}

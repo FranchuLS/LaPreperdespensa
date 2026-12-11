@@ -1,6 +1,6 @@
 # Propuesta para 0.4.0 — sincronización doméstica
 
-> Implementación incremental. Hay una cola de operaciones locales, migraciones Room y un procesador de operaciones del central aún sin exponer a la red; **no hay servidor, emparejamiento, transporte ni sincronización entre móviles** en esta rama.
+> Implementación incremental. Hay cola local, migraciones Room, validador del central, QR temporal y primitivas criptográficas aún sin integrar; **no hay servicio, emparejamiento completo, transporte ni sincronización entre móviles** en esta rama.
 > La rama incluye los cambios de la 0.3.0, ya probada por el usuario e integrada en `develop` y `main`. La 0.4.0 sigue pendiente de implementación, APK y aprobación antes de integrarla.
 
 ## Confirmado
@@ -75,4 +75,11 @@ Fuentes oficiales: [permiso LAN](https://developer.android.com/privacy-and-secur
 - Room v3 incorpora `sync_log` (operaciones aceptadas con secuencia) y `sync_rejections` (rechazos estables por ID), con migración 2→3. Los reintentos del mismo ID y contenido devuelven el mismo resultado; el mismo ID con otro contenido no se aplica.
 - `CentralInventoryProcessor` recibe una identidad de miembro **ya autenticada por el llamador**, comprueba la coincidencia del autor y valida la operación antes de cambiar stock. No hay un llamador de red ni autenticación de dispositivos implementados: no usar directamente el ID afirmado por un cliente como credencial.
 - Restas concurrentes sobre la última unidad: una se acepta y la otra se rechaza; productos creados offline con el mismo código quedan en conflicto. La secuencia y el evento se insertan en la misma transacción que el cambio de stock. La fecha de caducidad y el lote prioritario se verifican en el central.
-- El contrato v1 usa una representación JSON posicional y acotada; no incorpora `salt` ni `pinHash`. **No es una garantía de sincronización:** faltan TLS, emparejamiento, autorización de dispositivos, entrega a clientes, estado visible, recuperación y pruebas reales en el S21.
+- El contrato v1 usa una representación JSON posicional y acotada; no incorpora `salt` ni `pinHash`. **No es una garantía de sincronización:** aún falta conectar las piezas de TLS y autorización al emparejamiento, la entrega a clientes, el estado visible, la recuperación y las pruebas reales en el S21.
+
+## Tercer incremento: piezas de seguridad sin servicio de red
+
+- `PairingTicket` codifica un token aleatorio de 256 bits, huella SHA-256 del certificado, IPv4 privada, puerto y caducidad de cinco minutos. El central conserva un solo ticket activo en memoria; emitir otro o reiniciar invalida el anterior. El token solo se consume tras aprobación explícita en el central; **todavía no se muestra ni escanea un QR en la interfaz**.
+- `DeviceCredentials` crea claves distintas y persistentes en AndroidKeyStore para la identidad del dispositivo y el TLS del central. Una prueba de handshake real en emulador valida la huella fijada y rechaza certificados distintos; las firmas de retos no exportan la clave privada. Se añadió `INTERNET` al manifiesto para el futuro tráfico LAN, pero ningún servicio lo usa todavía.
+- Room v4 añade `authorized_devices` con clave pública aprobada, miembro vinculado, última conexión y revocación; migración 3→4 no acepta por defecto ningún dispositivo antiguo. `DeviceRegistry` solo autentica firmas de claves ya registradas y bloquea reasignación o reutilización tras revocar. La operación de alta se debe llamar **únicamente después de la aprobación local en pantalla**, y el reto de autenticación ha de generarse una sola vez por conexión TLS; no hay todavía ningún llamador en red ni en UI.
+- Estas piezas **no autorizan por sí solas a ningún cliente ni sincronizan inventarios**. Faltan flujo visible Central/Cliente, asociación del miembro al emparejar, servidor protegido, cliente, reconciliación, recuperación y pruebas en los tres móviles.

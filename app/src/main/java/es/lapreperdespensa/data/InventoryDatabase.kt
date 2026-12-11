@@ -89,6 +89,16 @@ data class SyncRejection(
     val reason: String,
 )
 
+/** Public device key is approved at the central; PIN and salt never leave their phone. */
+@Entity(tableName = "authorized_devices", indices = [Index("memberId")])
+data class AuthorizedDevice(
+    @PrimaryKey val keyId: String,
+    val publicKey: String,
+    val memberId: String,
+    val lastSeenAt: Long?,
+    val revokedAt: Long?,
+)
+
 data class ProductWithQuantity(
     val id: String,
     val name: String,
@@ -191,6 +201,21 @@ interface InventoryDao {
     @Query("SELECT * FROM sync_log WHERE sequence > :cursor ORDER BY sequence LIMIT :limit")
     suspend fun acceptedSince(cursor: Long, limit: Int): List<SyncLogEntry>
 
+    @Query("SELECT * FROM authorized_devices WHERE keyId = :keyId LIMIT 1")
+    suspend fun authorizedDevice(keyId: String): AuthorizedDevice?
+
+    @Insert(onConflict = OnConflictStrategy.ABORT)
+    suspend fun insertAuthorizedDevice(device: AuthorizedDevice)
+
+    @Query("UPDATE authorized_devices SET lastSeenAt = :at WHERE keyId = :keyId AND revokedAt IS NULL")
+    suspend fun updateLastSeen(keyId: String, at: Long): Int
+
+    @Query("UPDATE authorized_devices SET revokedAt = :at WHERE keyId = :keyId AND revokedAt IS NULL")
+    suspend fun revokeDevice(keyId: String, at: Long): Int
+
+    @Query("SELECT * FROM authorized_devices ORDER BY keyId")
+    suspend fun authorizedDevices(): List<AuthorizedDevice>
+
     @Query("SELECT * FROM events WHERE occurredAt >= :since ORDER BY occurredAt DESC, id DESC LIMIT :limit OFFSET :offset")
     fun events(since: Long, limit: Int, offset: Int): Flow<List<InventoryEvent>>
 
@@ -212,8 +237,8 @@ interface InventoryDao {
 
 @Database(
     entities = [Member::class, Product::class, Batch::class, InventoryEvent::class,
-        SyncOperation::class, SyncLogEntry::class, SyncRejection::class],
-    version = 3,
+        SyncOperation::class, SyncLogEntry::class, SyncRejection::class, AuthorizedDevice::class],
+    version = 4,
     exportSchema = true,
 )
 abstract class InventoryDatabase : RoomDatabase() {

@@ -28,9 +28,9 @@ class InventoryMigrationTest {
             close()
         }
 
-        helper.runMigrationsAndValidate(name, 3, true, MIGRATION_1_2, MIGRATION_2_3).close()
+        helper.runMigrationsAndValidate(name, 4, true, MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4).close()
         val db = Room.databaseBuilder(instrumentation.targetContext, InventoryDatabase::class.java, name)
-            .addMigrations(MIGRATION_1_2, MIGRATION_2_3).build()
+            .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4).build()
         try {
             val dao = db.inventoryDao()
             assertEquals(4, dao.products("", "", null, "2026-12-11", 20, 0).first().single().quantity)
@@ -47,12 +47,28 @@ class InventoryMigrationTest {
             execSQL("INSERT INTO sync_outbox (id, protocolVersion, productId, batchId, actorId, actorName, action, delta, occurredAt, productName, description, type, reserve, barcode, expiresOn, deletedAt) VALUES ('op1', 1, 'p1', 'b1', 'm1', 'Ana', 'ADD', 1, 1000, 'Agua', '', 'Otros', 0, NULL, NULL, NULL)")
             close()
         }
-        helper.runMigrationsAndValidate(name, 3, true, MIGRATION_2_3).close()
+        helper.runMigrationsAndValidate(name, 4, true, MIGRATION_2_3, MIGRATION_3_4).close()
         val db = Room.databaseBuilder(instrumentation.targetContext, InventoryDatabase::class.java, name)
-            .addMigrations(MIGRATION_1_2, MIGRATION_2_3).build()
+            .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4).build()
         try {
             assertEquals("op1", db.inventoryDao().pendingSyncOperations().single().id)
             assertTrue(db.inventoryDao().acceptedSince(0, 100).isEmpty())
+        } finally {
+            db.close()
+        }
+    }
+
+    @Test fun migrationFromThirdVersionPreservesReceiptsAndStartsWithNoTrustedDevices() = runBlocking {
+        helper.createDatabase(name, 3).apply {
+            execSQL("INSERT INTO sync_log (sequence, operationId, payload) VALUES (9, 'op9', 'payload')")
+            close()
+        }
+        helper.runMigrationsAndValidate(name, 4, true, MIGRATION_3_4).close()
+        val db = Room.databaseBuilder(instrumentation.targetContext, InventoryDatabase::class.java, name)
+            .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4).build()
+        try {
+            assertEquals(9L, db.inventoryDao().acceptedSince(0, 100).single().sequence)
+            assertTrue(db.inventoryDao().authorizedDevices().isEmpty())
         } finally {
             db.close()
         }

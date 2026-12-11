@@ -23,6 +23,8 @@ Un móvil designado manualmente Central alojaría un servicio LAN; otros son Cli
 
 Incrementos 0.4.0: esquema Room v2 con `sync_outbox` y migración 1→2; Room v3 con `sync_log`/`sync_rejections` y migración 2→3. Las ediciones locales manuales insertan evento y operación estructurada con el mismo UUID en una transacción. `CentralInventoryProcessor` valida cambios recibidos de un llamador autenticado, aplica cantidades secuencialmente y conserva recibos idempotentes, **aún sin transporte ni control de identidad de dispositivo**. El PIN y su hash se quedan en `members` local; las expiraciones automáticas permanecen locales hasta definir el evento autoritativo del central. La 0.3.0 sigue siendo completamente local y sus eventos antiguos no se reinterpretan como operaciones sincronizables.
 
+Room v4 añade `authorized_devices` y migración 3→4; el registro de claves públicas se inicia vacío y permite revocar sin borrar la identidad histórica. La clave privada del móvil y la del certificado TLS del central se crean en AndroidKeyStore. El cliente debe fijar la huella recibida por QR y autenticarse con una firma sobre un reto fresco y de un solo uso emitido por el central; la aprobación del alta y la vinculación a un miembro son acciones presenciales en el central, no solicitudes automáticas de la red. Solo están implementadas y probadas estas piezas aisladas: faltan servidor, cliente y flujo de UI. Nunca usar el ID del actor ni el PIN como credencial LAN.
+
 ## Referencias
 
 - https://kotlinlang.org/docs/releases.html
