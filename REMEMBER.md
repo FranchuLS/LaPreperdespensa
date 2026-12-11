@@ -1,6 +1,6 @@
 # Memoria del proyecto
 
-Actualizado: 2026-12-10.
+Actualizado: 2026-12-11.
 
 ## Confirmado por el usuario
 - Nombre: **La preperdespensa**; proyecto en esta carpeta.
@@ -25,6 +25,7 @@ Actualizado: 2026-12-10.
 - Versión 0.2.0 integrada en `develop` y `main` y etiquetada `v0.2.0`. La 0.2.1 se trabaja en `fix/launcher-and-scan-replenishment`: nombre de lanzador «La Preperdespensa», icono explícito y propuesta de reposición al escanear un código existente.
 - Para el +1 tras escaneo, el usuario eligió **seleccionar un lote existente** y conservar su fecha; la alternativa manual crea un lote nuevo con fecha propia. El nombre faltaba en la pantalla de inicio del móvil (el dock del launcher puede ocultar etiquetas).
 - Versión 0.2.1 probada por el usuario, integrada en `develop` y `main` y etiquetada `v0.2.1`. Versión 0.3.0 en `feature/expiry-alerts-0.3.0`: alertas por lote a 30 días amarillo, 15 naranja, 7 rojo, 2 morado; si vence, retirar solo ese lote al día siguiente, mantener el producto con 0 si no quedan otros lotes. Mostrar solo dos meses de historial sin borrar eventos de la base; splash 2 segundos más. No integrar 0.3.0 antes de entregar APK y recibir confirmación.
+- 0.3.0 todavía no probada ni integrada; `feature/local-wifi-sync-0.4.0` se creó desde `develop` y recibió una copia idéntica por cherry-pick para avanzar sin tocar la PR de 0.3.0. Central confirmado: Samsung Galaxy S21 dedicado en casa con cargador/Wi‑Fi; 2–3 clientes que editan offline también fuera de casa. Aún sin datos reales, un perfil por móvil, QR temporal y canal cifrado para autorizar, PIN solo local, segunda resta de última unidad rechazada y conflicto visible. Ver `docs/LOCAL_SYNC_PROPOSAL.md`; red y sincronización aún NO implementadas.
 
 ## Comandos
 - Java 17+ (JBR de Android Studio), SDK Android instalado, Gradle wrapper.
