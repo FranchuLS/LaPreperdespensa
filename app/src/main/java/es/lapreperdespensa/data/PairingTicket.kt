@@ -84,13 +84,19 @@ class PairingTicketIssuer(
     }
 
     @Synchronized
-    fun consumePresentedToken(token: String, approvedOnCentral: Boolean): Boolean {
+    fun matchesPresentedToken(token: String): Boolean {
         val ticket = active ?: return false
-        if (!approvedOnCentral || clock.millis() >= ticket.expiresAt) return false
-        val matches = MessageDigest.isEqual(
+        if (clock.millis() >= ticket.expiresAt) return false
+        return MessageDigest.isEqual(
             token.toByteArray(Charsets.US_ASCII),
             ticket.token.toByteArray(Charsets.US_ASCII),
         )
+    }
+
+    @Synchronized
+    fun consumePresentedToken(token: String, approvedOnCentral: Boolean): Boolean {
+        if (!approvedOnCentral) return false
+        val matches = matchesPresentedToken(token)
         if (matches) active = null
         return matches
     }

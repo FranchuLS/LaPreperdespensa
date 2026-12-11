@@ -99,6 +99,13 @@ data class AuthorizedDevice(
     val revokedAt: Long?,
 )
 
+@Entity(tableName = "sync_conflicts")
+data class SyncConflict(
+    @PrimaryKey val operationId: String,
+    val payload: String,
+    val reason: String,
+)
+
 data class ProductWithQuantity(
     val id: String,
     val name: String,
@@ -186,6 +193,42 @@ interface InventoryDao {
     @Query("SELECT * FROM sync_outbox ORDER BY occurredAt, id")
     suspend fun pendingSyncOperations(): List<SyncOperation>
 
+    @Query("SELECT * FROM sync_outbox ORDER BY occurredAt, id")
+    fun pendingSyncOperationsFlow(): Flow<List<SyncOperation>>
+
+    @Query("DELETE FROM sync_outbox WHERE id = :id")
+    suspend fun removePending(id: String)
+
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insertConflict(conflict: SyncConflict)
+
+    @Query("SELECT * FROM sync_conflicts ORDER BY operationId")
+    fun conflicts(): Flow<List<SyncConflict>>
+
+    @Query("SELECT * FROM products")
+    suspend fun allProducts(): List<Product>
+
+    @Query("SELECT * FROM batches")
+    suspend fun allBatches(): List<Batch>
+
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insertProductIfAbsent(product: Product): Long
+
+    @Query("UPDATE products SET name = :name, description = :description, type = :type, reserve = :reserve, barcode = :barcode, deletedAt = :deletedAt WHERE id = :id")
+    suspend fun updateProduct(id: String, name: String, description: String, type: String, reserve: Boolean, barcode: String?, deletedAt: Long?)
+
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insertBatchIfAbsent(batch: Batch): Long
+
+    @Query("UPDATE batches SET productId = :productId, quantity = :quantity, expiresOn = :expiresOn WHERE id = :id")
+    suspend fun updateBatch(id: String, productId: String, quantity: Int, expiresOn: String?)
+
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insertEventIfAbsent(event: InventoryEvent): Long
+
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun importAccepted(entry: SyncLogEntry): Long
+
     @Query("SELECT * FROM sync_log WHERE operationId = :id LIMIT 1")
     suspend fun acceptedOperation(id: String): SyncLogEntry?
 
@@ -237,8 +280,9 @@ interface InventoryDao {
 
 @Database(
     entities = [Member::class, Product::class, Batch::class, InventoryEvent::class,
-        SyncOperation::class, SyncLogEntry::class, SyncRejection::class, AuthorizedDevice::class],
-    version = 4,
+        SyncOperation::class, SyncLogEntry::class, SyncRejection::class, AuthorizedDevice::class,
+        SyncConflict::class],
+    version = 5,
     exportSchema = true,
 )
 abstract class InventoryDatabase : RoomDatabase() {

@@ -1,6 +1,6 @@
 # Propuesta para 0.4.0 — sincronización doméstica
 
-> Implementación incremental. Hay cola local, migraciones Room, validador del central, QR temporal y primitivas criptográficas aún sin integrar; **no hay servicio, emparejamiento completo, transporte ni sincronización entre móviles** en esta rama.
+> Implementación incremental. La rama ya incluye un servicio LAN, emparejamiento por QR y cliente con sincronización manual/best-effort, **pero todavía no se ha probado entre móviles y la recuperación manual del central no está implementada**. No considerarla 0.4.0 completa.
 > La rama incluye los cambios de la 0.3.0, ya probada por el usuario e integrada en `develop` y `main`. La 0.4.0 sigue pendiente de implementación, APK y aprobación antes de integrarla.
 
 ## Confirmado
@@ -83,3 +83,12 @@ Fuentes oficiales: [permiso LAN](https://developer.android.com/privacy-and-secur
 - `DeviceCredentials` crea claves distintas y persistentes en AndroidKeyStore para la identidad del dispositivo y el TLS del central. Una prueba de handshake real en emulador valida la huella fijada y rechaza certificados distintos; las firmas de retos no exportan la clave privada. Se añadió `INTERNET` al manifiesto para el futuro tráfico LAN, pero ningún servicio lo usa todavía.
 - Room v4 añade `authorized_devices` con clave pública aprobada, miembro vinculado, última conexión y revocación; migración 3→4 no acepta por defecto ningún dispositivo antiguo. `DeviceRegistry` solo autentica firmas de claves ya registradas y bloquea reasignación o reutilización tras revocar. La operación de alta se debe llamar **únicamente después de la aprobación local en pantalla**, y el reto de autenticación ha de generarse una sola vez por conexión TLS; no hay todavía ningún llamador en red ni en UI.
 - Estas piezas **no autorizan por sí solas a ningún cliente ni sincronizan inventarios**. Faltan flujo visible Central/Cliente, asociación del miembro al emparejar, servidor protegido, cliente, reconciliación, recuperación y pruebas en los tres móviles.
+
+## Cuarto incremento en desarrollo: transporte y vista local
+
+- Pantallas para elegir el rol, iniciar/detener el central (servicio en primer plano), mostrar QR temporal, aprobar un dispositivo y vincularlo a un miembro creado en el central. El cliente escanea el QR, fija el certificado, recibe su identidad y crea su propio PIN local. Puerto LAN fijo 46124; si cambia la IP del S21 se puede actualizar manualmente en el cliente sin cambiar la huella.
+- El canal TLS recibe solamente operaciones de dispositivos cuya clave pública fue aprobada y cuya firma responde a un reto nuevo de un solo uso. Límite de tramas de 512 KiB. Subida de operaciones idempotentes, descarga de secuencias y una instantánea del stock del central; no se envían PIN, salt ni hash. El cliente aplica recibos, historial y cantidades en una transacción Room; conserva intentos rechazados en `sync_conflicts` y muestra su estado en historial/inicio. Migración Room 4→5.
+- El central registra sus ediciones locales y caducidades en la secuencia compartida; la cola anterior de operaciones del central se incorpora al arrancar. Intentos de sincronización al abrir, al recuperar conectividad de la app abierta y mediante WorkManager diario, además de botón manual. Android puede aplazar o detener el trabajo/servicio.
+- **Pendiente antes de entregar como «todo lo pedido»:** ensayar el flujo completo real, manejar recuperación manual con elección de cliente primario/contraste de historiales y confirmación de stock en el central, revisar el descubrimiento cuando cambie la IP, completar pruebas de corte/reintento y corregir cualquier fallo del S21. La compilación sola no demuestra esto.
+
+El APK de esta rama se identifica como `0.4.0-beta` y permite probar el flujo Central/Cliente con **datos ficticios**, no la recuperación tras perder el central. No hacer merge ni usar datos reales hasta corregir las incidencias detectadas por el usuario y completar la recuperación. El cliente debe empezar sin datos locales previos; no se borran datos de la 0.3.0 para convertirlo en cliente.

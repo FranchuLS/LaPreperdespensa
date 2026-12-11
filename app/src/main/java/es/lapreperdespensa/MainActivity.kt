@@ -3,6 +3,8 @@ package es.lapreperdespensa
 import android.Manifest
 import android.os.Build
 import android.os.Bundle
+import android.net.ConnectivityManager
+import android.net.Network
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
@@ -53,6 +55,11 @@ import es.lapreperdespensa.ui.screens.HistoryScreen
 import es.lapreperdespensa.ui.screens.HomeScreen
 import es.lapreperdespensa.ui.screens.ListScreen
 import es.lapreperdespensa.ui.screens.MembersScreen
+import es.lapreperdespensa.ui.screens.ChooseSyncRole
+import es.lapreperdespensa.ui.screens.ClientPairingScreen
+import es.lapreperdespensa.ui.screens.ClientPinScreen
+import es.lapreperdespensa.ui.screens.CentralSyncScreen
+import es.lapreperdespensa.ui.screens.ClientSyncScreen
 import es.lapreperdespensa.ui.theme.PreperTheme
 import es.lapreperdespensa.ui.theme.Cream
 import es.lapreperdespensa.ui.theme.Forest
@@ -63,8 +70,18 @@ import es.lapreperdespensa.ui.viewmodel.SessionViewModel
 import java.time.LocalDate
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.first
 
 class MainActivity : ComponentActivity() {
+    private val networkCallback = object : ConnectivityManager.NetworkCallback() {
+        override fun onAvailable(network: Network) {
+            lifecycleScope.launch {
+                val app = application as PreperApp
+                if (app.syncSettings.configuration.first().role == "client") app.syncCoordinator.synchronize()
+            }
+        }
+    }
+
     private val requestNotifications = registerForActivityResult(ActivityResultContracts.RequestPermission()) {
         applySystemBars()
     }
@@ -98,7 +115,24 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
-        lifecycleScope.launch { (application as PreperApp).repository.expireOverdue(LocalDate.now()) }
+        lifecycleScope.launch {
+            val app = application as PreperApp
+            if (app.syncSettings.configuration.first().role == "client") {
+                app.syncCoordinator.synchronize()
+            } else {
+                app.repository.expireOverdue(LocalDate.now())
+            }
+        }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        getSystemService(ConnectivityManager::class.java).registerDefaultNetworkCallback(networkCallback)
+    }
+
+    override fun onStop() {
+        getSystemService(ConnectivityManager::class.java).unregisterNetworkCallback(networkCallback)
+        super.onStop()
     }
 }
 
@@ -114,23 +148,35 @@ private fun Root(app: PreperApp, openAlerts: Boolean, onRequestNotifications: ()
     val sessionViewModel: SessionViewModel = viewModel(factory = factory)
     val state by sessionViewModel.uiState.collectAsStateWithLifecycle()
     val actor = state.actor
+    val configuration by app.syncSettings.configuration.collectAsStateWithLifecycle(initialValue = null)
     var splash by remember { mutableStateOf(true) }
     LaunchedEffect(Unit) { delay(5100); splash = false }
     if (splash) {
         Splash()
     } else if (!state.ready) {
         Text("Cargando inventario…", modifier = Modifier.padding(24.dp))
+    } else if (configuration == null) {
+        Text("Cargando configuración…", modifier = Modifier.padding(24.dp))
+    } else if (configuration!!.role == "unconfigured") {
+        ChooseSyncRole(app, state.members)
+    } else if (configuration!!.role == "client_pending") {
+        ClientPairingScreen(app)
+    } else if (configuration!!.role == "client" && state.members.isEmpty()) {
+        ClientPinScreen(app, configuration!!)
     } else if (actor == null) {
         AuthScreen(app.session, state.members)
     } else {
         LaunchedEffect(actor.id) { onRequestNotifications() }
+        LaunchedEffect(actor.id, configuration!!.role) {
+            if (configuration!!.role == "client") app.syncCoordinator.synchronize()
+        }
         val nav = rememberNavController()
         LaunchedEffect(actor.id, openAlerts) {
             if (openAlerts) nav.navigate("alerts")
         }
         NavHost(navController = nav, startDestination = "home") {
             composable("home") {
-                HomeScreen(app.repository, actor.name, onNavigate = { nav.navigate(it) }, onLogout = {
+                HomeScreen(app.repository, actor.name, configuration!!.role, onNavigate = { nav.navigate(it) }, onLogout = {
                     // This callback launches in the screen scope.
                     nav.navigate("logout")
                 })
@@ -156,7 +202,15 @@ private fun Root(app: PreperApp, openAlerts: Boolean, onRequestNotifications: ()
             }
             composable("history") { HistoryScreen(app.repository, onHome = { nav.popBackStack("home", false) }) }
             composable("alerts") { AlertsScreen(app.repository, onHome = { nav.popBackStack("home", false) }) }
-            composable("members") { MembersScreen(app.session, state.members, onHome = { nav.popBackStack("home", false) }) }
+            composable("members") { MembersScreen(app.session, app.syncSettings, state.members,
+                configuration!!.role == "central", onHome = { nav.popBackStack("home", false) }) }
+            composable("sync") {
+                if (configuration!!.role == "central") {
+                    CentralSyncScreen(app, state.members, onHome = { nav.popBackStack("home", false) })
+                } else {
+                    ClientSyncScreen(app, configuration!!, onHome = { nav.popBackStack("home", false) })
+                }
+            }
         }
     }
 }

@@ -43,8 +43,12 @@ class DeviceRegistry(
             val key = decodeKey(encodedPublicKey)
             require(dao.memberById(memberId) != null) { "El usuario debe existir en el central" }
             val keyId = credentials.publicKeyId(key)
-            require(dao.authorizedDevice(keyId) == null) {
-                "Un dispositivo ya vinculado o revocado no se reasigna"
+            val existing = dao.authorizedDevice(keyId)
+            if (existing != null) {
+                require(existing.memberId == memberId && existing.revokedAt == null &&
+                    existing.publicKey == Base64.getEncoder().encodeToString(encodedPublicKey)
+                ) { "Un dispositivo ya vinculado o revocado no se reasigna" }
+                return@withTransaction existing
             }
             val approved = AuthorizedDevice(
                 keyId, Base64.getEncoder().encodeToString(encodedPublicKey), memberId,
@@ -76,6 +80,8 @@ class DeviceRegistry(
         dao.revokeDevice(keyId, System.currentTimeMillis()) == 1
 
     suspend fun listedDevices(): List<AuthorizedDevice> = dao.authorizedDevices()
+
+    suspend fun memberName(memberId: String): String? = dao.memberById(memberId)?.name
 
     private fun decodeKey(encoded: ByteArray): PublicKey {
         require(encoded.size in 80..512) { "Clave pública no válida" }

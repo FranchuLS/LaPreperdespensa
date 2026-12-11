@@ -8,7 +8,10 @@ import java.util.UUID
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 
-class InventoryRepository(private val db: InventoryDatabase) {
+class InventoryRepository(
+    private val db: InventoryDatabase,
+    private val isCentral: suspend () -> Boolean = { false },
+) {
     private val dao = db.inventoryDao()
     fun products(query: String, type: String, reserve: Boolean?, page: Int): Flow<List<ProductWithQuantity>> =
         dao.products(query.trim(), type, reserve, LocalDate.now().toString(), 20, page * 20)
@@ -22,6 +25,18 @@ class InventoryRepository(private val db: InventoryDatabase) {
     fun deletedCount() = dao.deletedCount()
     fun members() = dao.members()
     suspend fun pendingSyncOperations() = dao.pendingSyncOperations()
+    fun pendingSyncOperationsFlow() = dao.pendingSyncOperationsFlow()
+    suspend fun bootstrapCentralOutbox() = db.withTransaction {
+        dao.pendingSyncOperations().forEach { operation ->
+            if (dao.acceptedOperation(operation.id) == null) {
+                dao.insertAccepted(SyncLogEntry(operationId = operation.id,
+                    payload = SyncOperationCodec.encode(operation)))
+            }
+            dao.removePending(operation.id)
+        }
+    }
+    fun conflicts() = dao.conflicts()
+    suspend fun hasExistingInventory() = dao.allProducts().isNotEmpty()
     suspend fun memberByName(name: String) = dao.memberByName(name.trim())
     suspend fun register(member: Member) = dao.insertMember(member)
     suspend fun expiring(today: LocalDate) = alerts(today).first()
@@ -92,7 +107,23 @@ class InventoryRepository(private val db: InventoryDatabase) {
             dao.setQuantity(batch.batchId, 0)
             dao.insertEvent(
                 event(product, batch.batchId, SYSTEM_ACTOR, "EXPIRE", -batch.quantity)
-                    .copy(snapshot = "${product.name} · Caducidad: ${batch.expiresOn} · ${batch.quantity} uds. retiradas"),
+                    .copy(snapshot = "${product.name} · Caducidad: ${batch.expiresOn} · ${batch.quantity} uds. retiradas")
+                    .also { expiredEvent ->
+                        if (isCentral()) {
+                            dao.insertAccepted(SyncLogEntry(
+                                operationId = expiredEvent.id,
+                                payload = SyncOperationCodec.encode(SyncOperation(
+                                    id = expiredEvent.id, protocolVersion = 1, productId = product.id,
+                                    batchId = batch.batchId, actorId = SYSTEM_ACTOR.id,
+                                    actorName = SYSTEM_ACTOR.name, action = "EXPIRE",
+                                    delta = expiredEvent.delta, occurredAt = expiredEvent.occurredAt,
+                                    productName = product.name, description = product.description,
+                                    type = product.type, reserve = product.reserve, barcode = product.barcode,
+                                    expiresOn = batch.expiresOn, deletedAt = product.deletedAt,
+                                )),
+                            ))
+                        }
+                    },
             )
         }
         expired.size
@@ -107,16 +138,19 @@ class InventoryRepository(private val db: InventoryDatabase) {
     // central may originate the authoritative EXPIRE operation.
     private suspend fun recordLocalChange(product: Product, batch: Batch?, event: InventoryEvent) {
         dao.insertEvent(event)
-        dao.insertSyncOperation(
-            SyncOperation(
+        val operation = SyncOperation(
                 id = event.id, protocolVersion = 1, productId = product.id, batchId = batch?.id,
                 actorId = event.actorId, actorName = event.actorName, action = event.action,
                 delta = event.delta, occurredAt = event.occurredAt,
                 productName = product.name, description = product.description,
                 type = product.type, reserve = product.reserve, barcode = product.barcode,
                 expiresOn = batch?.expiresOn, deletedAt = product.deletedAt,
-            ),
-        )
+            )
+        if (isCentral()) {
+            dao.insertAccepted(SyncLogEntry(operationId = operation.id, payload = SyncOperationCodec.encode(operation)))
+        } else {
+            dao.insertSyncOperation(operation)
+        }
     }
 
     private fun event(product: Product, batchId: String?, actor: Member, action: String, delta: Int) =
@@ -126,4 +160,70 @@ class InventoryRepository(private val db: InventoryDatabase) {
             occurredAt = System.currentTimeMillis(),
             snapshot = "${product.name} · ${product.description} · ${product.type} · ${if (product.reserve) "Reserva" else "Diario"}",
         )
+
+    /**
+     * Apply receipts, replicated history and the central's canonical stock
+     * atomically. If a new local edit happened during the network round trip,
+     * abort rather than overwrite that pending offline edit.
+     */
+    suspend fun applySyncResponse(response: SyncResponse) = db.withTransaction {
+        val pending = dao.pendingSyncOperations()
+        require(pending.map { it.id }.toSet() == response.receipts.map { it.operationId }.toSet()) {
+            "El inventario cambió durante la sincronización; vuelve a intentarlo"
+        }
+        val snapshot = response.snapshot
+        val productIds = snapshot.products.map { it.id }.toSet()
+        require(productIds.size == snapshot.products.size &&
+            snapshot.batches.map { it.id }.toSet().size == snapshot.batches.size &&
+            snapshot.batches.all { it.quantity >= 0 && it.productId in productIds }
+        ) { "Instantánea inválida del central" }
+        val pendingById = pending.associateBy { it.id }
+        for (receipt in response.receipts) {
+            val operation = pendingById.getValue(receipt.operationId)
+            if (receipt.conflict != null) {
+                dao.insertConflict(SyncConflict(operation.id, SyncOperationCodec.encode(operation), receipt.conflict))
+            } else {
+                require(receipt.sequence != null && receipt.sequence > 0)
+            }
+            dao.removePending(operation.id)
+        }
+        for (entry in response.entries) {
+            val prior = dao.acceptedOperation(entry.operationId)
+            require(prior == null || prior == entry) { "Historial compartido no coincide" }
+            if (prior != null) continue
+            val operation = SyncOperationCodec.decode(entry.payload)
+            require(operation.id == entry.operationId)
+            dao.importAccepted(entry)
+            dao.insertEventIfAbsent(
+                InventoryEvent(operation.id, operation.productId, operation.batchId,
+                    operation.actorId, operation.actorName, operation.action,
+                    operation.delta, operation.occurredAt,
+                    "${operation.productName} · ${operation.description} · ${operation.type} · ${if (operation.reserve) "Reserva" else "Diario"}"),
+            )
+        }
+        val local = dao.allProducts()
+        val rejectedIds = response.receipts.filter { it.conflict != null }
+            .mapNotNull { pendingById[it.operationId]?.productId }.toSet()
+        require(local.all { it.id in productIds || it.id in rejectedIds || it.deletedAt != null }) {
+            "Hay productos locales antiguos que requieren revisión; no se sobrescriben"
+        }
+        snapshot.products.forEach { product ->
+            if (dao.insertProductIfAbsent(product) == -1L) {
+                dao.updateProduct(product.id, product.name, product.description, product.type,
+                    product.reserve, product.barcode, product.deletedAt)
+            }
+        }
+        local.filter { it.id !in productIds && it.deletedAt == null }.forEach {
+            dao.softDelete(it.id, System.currentTimeMillis())
+        }
+        val batchIds = snapshot.batches.map { it.id }.toSet()
+        dao.allBatches().filter { it.id !in batchIds && it.quantity > 0 }.forEach {
+            dao.setQuantity(it.id, 0)
+        }
+        snapshot.batches.forEach { batch ->
+            if (dao.insertBatchIfAbsent(batch) == -1L) {
+                dao.updateBatch(batch.id, batch.productId, batch.quantity, batch.expiresOn)
+            }
+        }
+    }
 }

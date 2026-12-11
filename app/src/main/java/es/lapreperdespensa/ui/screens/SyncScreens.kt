@@ -1,0 +1,245 @@
+package es.lapreperdespensa.ui.screens
+
+import android.content.Intent
+import android.graphics.Bitmap
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.google.zxing.BarcodeFormat
+import com.google.zxing.qrcode.QRCodeWriter
+import es.lapreperdespensa.PreperApp
+import es.lapreperdespensa.data.DeviceCredentials
+import es.lapreperdespensa.data.LanCentralService
+import es.lapreperdespensa.data.LanClient
+import es.lapreperdespensa.data.Member
+import es.lapreperdespensa.data.PairingResult
+import es.lapreperdespensa.data.PairingTicket
+import es.lapreperdespensa.data.SyncConfiguration
+import es.lapreperdespensa.ui.components.BarcodeScanner
+import es.lapreperdespensa.ui.components.PantryPage
+import kotlinx.coroutines.launch
+
+@Composable
+fun ChooseSyncRole(app: PreperApp, members: List<Member>) {
+    val scope = rememberCoroutineScope()
+    var error by remember { mutableStateOf("") }
+    Column(Modifier.padding(28.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        Text("Configurar hogar · 0.4.0")
+        Text("Elige en qué móvil estará el central. Esta elección no cambia automáticamente.")
+        Button(onClick = {
+            scope.launch { runCatching { app.syncSettings.configureCentral() }
+                .onFailure { error = it.message ?: "No se pudo configurar" } }
+        }) { Text("Este móvil será el Central") }
+        OutlinedButton(onClick = {
+            scope.launch { runCatching {
+                require(members.isEmpty() && !app.repository.hasExistingInventory() &&
+                    app.repository.pendingSyncOperations().isEmpty()
+                ) { "Este cliente debe empezar sin datos locales. No se borrará el historial existente." }
+                app.syncSettings.beginClient()
+            }
+                .onFailure { error = it.message ?: "No se pudo configurar" } }
+        }) { Text("Este móvil será un Cliente") }
+        if (error.isNotBlank()) Text(error)
+    }
+}
+
+@Composable
+fun CentralSyncScreen(app: PreperApp, members: List<Member>, onHome: () -> Unit) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val ticket by app.centralRuntime.ticket.collectAsStateWithLifecycle()
+    val failure by app.centralRuntime.error.collectAsStateWithLifecycle()
+    val server = app.centralRuntime.server
+    val candidate by remember(server) {
+        server?.pairingCandidate ?: kotlinx.coroutines.flow.MutableStateFlow(null)
+    }.collectAsStateWithLifecycle()
+    var confirm by remember { mutableStateOf<Member?>(null) }
+    var message by remember { mutableStateOf("") }
+    PantryPage("Sincronización", "HOGAR / CENTRAL", onHome) {
+        Column(Modifier.verticalScroll(rememberScrollState()).padding(22.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text("El central debe seguir encendido, cargando y conectado a la Wi-Fi.")
+            Text("Versión de prueba: si se pierde el S21, todavía no hay recuperación guiada. No uses inventario real.")
+            if (ticket == null) {
+                Button(onClick = {
+                    ContextCompat.startForegroundService(context, Intent(context, LanCentralService::class.java))
+                }) { Text("Iniciar central") }
+            } else {
+                Text("Central disponible en ${ticket!!.host}:${ticket!!.port}")
+                TicketImage(ticket!!.asQrText())
+                Text("QR temporal: caduca en 5 minutos. Muéstralo a un cliente cada vez.")
+                Button(enabled = candidate == null, onClick = {
+                    runCatching { app.centralRuntime.ticket.value = server?.newTicket() }
+                        .onFailure { message = it.message ?: "No se pudo renovar" }
+                }) { Text("Crear nuevo QR") }
+                OutlinedButton(onClick = {
+                    context.startService(Intent(context, LanCentralService::class.java)
+                        .setAction(LanCentralService.ACTION_STOP))
+                }) { Text("Detener central") }
+            }
+            if (candidate != null) {
+                Text("Un móvil solicita acceso · clave ${candidate!!.keyId.take(12)}…")
+                Text("Comprueba que acabas de escanear el QR en ese móvil y elige su identidad.")
+                members.forEach { member ->
+                    Button(onClick = { confirm = member }) { Text("Autorizar para ${member.name}") }
+                }
+                OutlinedButton(onClick = { server?.denyOnCentral(candidate!!.requestId) }) {
+                    Text("Rechazar móvil")
+                }
+            }
+            val devices = remember(ticket, candidate) { mutableStateOf(emptyList<es.lapreperdespensa.data.AuthorizedDevice>()) }
+            LaunchedEffect(ticket, candidate) {
+                devices.value = es.lapreperdespensa.data.DeviceRegistry(
+                    app.database, DeviceCredentials(),
+                ).listedDevices()
+            }
+            devices.value.forEach {
+                Text("Dispositivo ${it.keyId.take(12)}… · ${members.firstOrNull { m -> m.id == it.memberId }?.name ?: "Histórico"}" +
+                    " · última conexión: ${it.lastSeenAt?.let { time -> java.util.Date(time) } ?: "nunca"}" +
+                    if (it.revokedAt != null) " · REVOCADO" else "")
+            }
+            if (!failure.isNullOrBlank()) Text(failure!!)
+            if (message.isNotBlank()) Text(message)
+        }
+    }
+    val chosen = confirm
+    if (chosen != null) AlertDialog(
+        onDismissRequest = { confirm = null },
+        title = { Text("¿Autorizar este móvil?") },
+        text = { Text("Se vinculará permanentemente a ${chosen.name}. Confirma solo si acabas de escanear el QR en el cliente.") },
+        confirmButton = {
+            TextButton(onClick = {
+                val requestId = candidate?.requestId
+                confirm = null
+                if (requestId != null) scope.launch {
+                    message = if (server?.approveOnCentral(requestId, chosen.id) == true) {
+                        "Móvil autorizado"
+                    } else "No se pudo autorizar. Genera otro QR."
+                }
+            }) { Text("Autorizar") }
+        },
+        dismissButton = { TextButton(onClick = { confirm = null }) { Text("Cancelar") } },
+    )
+}
+
+@Composable
+private fun TicketImage(text: String) {
+    val bitmap = remember(text) {
+        val matrix = QRCodeWriter().encode(text, BarcodeFormat.QR_CODE, 600, 600)
+        Bitmap.createBitmap(matrix.width, matrix.height, Bitmap.Config.ARGB_8888).apply {
+            for (y in 0 until matrix.height) for (x in 0 until matrix.width) {
+                setPixel(x, y, if (matrix[x, y]) android.graphics.Color.BLACK else android.graphics.Color.WHITE)
+            }
+        }.asImageBitmap()
+    }
+    Image(bitmap, contentDescription = "QR para emparejar un móvil", modifier = Modifier.fillMaxWidth())
+}
+
+@Composable
+fun ClientPairingScreen(app: PreperApp) {
+    val scope = rememberCoroutineScope()
+    var qrText by remember { mutableStateOf("") }
+    var scanning by remember { mutableStateOf(false) }
+    var busy by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf("") }
+    Column(Modifier.verticalScroll(rememberScrollState()).padding(24.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        Text("Emparejar cliente")
+        Text("En el S21, crea tu usuario en Miembros, inicia el central y muestra su QR. El PIN se elegirá aquí.")
+        if (scanning) BarcodeScanner(onResult = { qrText = it; scanning = false }, onCancel = { scanning = false })
+        else Button(onClick = { scanning = true }) { Text("Escanear QR del central") }
+        OutlinedTextField(qrText, { qrText = it.take(256) }, label = { Text("O pega el texto del QR") })
+        Button(enabled = !busy && qrText.isNotBlank(), onClick = {
+            busy = true
+            scope.launch {
+                try {
+                    val ticket = PairingTicket.parse(qrText)
+                    ticket.requireNotExpired()
+                    val result = LanClient(DeviceCredentials()).pair(ticket)
+                    app.syncSettings.configureClient(ticket, result)
+                } catch (e: Exception) {
+                    error = e.message ?: "No se pudo emparejar"
+                } finally { busy = false }
+            }
+        }) { Text(if (busy) "Esperando autorización en el S21…" else "Solicitar emparejamiento") }
+        if (error.isNotBlank()) Text(error)
+    }
+}
+
+@Composable
+fun ClientPinScreen(app: PreperApp, configuration: SyncConfiguration) {
+    val identity = configuration.central ?: return
+    val scope = rememberCoroutineScope()
+    var pin by remember { mutableStateOf("") }
+    var message by remember { mutableStateOf("") }
+    Column(Modifier.padding(24.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        Text("Hola, ${identity.memberName}. Crea tu PIN en este móvil.")
+        OutlinedTextField(pin, { pin = it.filter(Char::isDigit).take(8) }, label = { Text("PIN · 4 a 8 cifras") })
+        Button(enabled = pin.length in 4..8, onClick = {
+            scope.launch {
+                try {
+                    app.session.registerPaired(PairingResult(identity.memberId, identity.memberName), pin)
+                } catch (e: Exception) { message = e.message ?: "No se pudo crear el PIN" }
+            }
+        }) { Text("Guardar PIN local") }
+        if (message.isNotBlank()) Text(message)
+    }
+}
+
+@Composable
+fun ClientSyncScreen(app: PreperApp, configuration: SyncConfiguration, onHome: () -> Unit) {
+    val scope = rememberCoroutineScope()
+    val status by app.syncCoordinator.status.collectAsStateWithLifecycle()
+    val conflicts by app.repository.conflicts().collectAsStateWithLifecycle(initialValue = emptyList())
+    var address by remember(configuration.central?.host) { mutableStateOf(configuration.central?.host.orEmpty()) }
+    var message by remember { mutableStateOf("") }
+    PantryPage("Sincronización", "HOGAR / CLIENTE", onHome) {
+        Column(Modifier.verticalScroll(rememberScrollState()).padding(22.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            Text(status)
+            Text("Último éxito: ${configuration.lastSuccessAt?.let { java.util.Date(it) } ?: "nunca"}")
+            Button(onClick = { scope.launch { app.syncCoordinator.synchronize() } }) {
+                Text("Sincronizar ahora")
+            }
+            Text("Fuera de casa puedes editar sin conexión; los cambios se enviarán al regresar a la Wi-Fi.")
+            Text("Versión de prueba: la recuperación guiada de un central perdido aún no está disponible.")
+            OutlinedTextField(address, { address = it }, label = { Text("IP privada del central (si cambió)") })
+            OutlinedButton(onClick = {
+                scope.launch {
+                    runCatching { app.syncSettings.updateHost(address.trim()) }
+                        .onSuccess { message = "Dirección actualizada; la huella TLS sigue fijada" }
+                        .onFailure { message = it.message ?: "Dirección inválida" }
+                }
+            }) { Text("Guardar IP") }
+            if (message.isNotBlank()) Text(message)
+            Text("${conflicts.size} operaciones en conflicto")
+            conflicts.forEach {
+                val operation = remember(it.payload) { runCatching { es.lapreperdespensa.data.SyncOperationCodec.decode(it.payload) }.getOrNull() }
+                Text("${operation?.productName ?: "Operación"} · ${it.reason}. Revisa el inventario antes de corregirlo.")
+            }
+        }
+    }
+}

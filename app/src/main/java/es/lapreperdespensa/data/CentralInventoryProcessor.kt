@@ -17,6 +17,10 @@ sealed interface CentralDecision {
 class CentralInventoryProcessor(private val db: InventoryDatabase) {
     private val dao = db.inventoryDao()
 
+    suspend fun snapshot(): InventorySnapshot = db.withTransaction {
+        InventorySnapshot(dao.allProducts(), dao.allBatches())
+    }
+
     suspend fun acceptedSince(cursor: Long, limit: Int = 100): List<SyncLogEntry> =
         dao.acceptedSince(cursor.coerceAtLeast(0), limit.coerceIn(1, 100))
 
@@ -113,3 +117,5 @@ class CentralInventoryProcessor(private val db: InventoryDatabase) {
         return null
     }
 }
+
+data class InventorySnapshot(val products: List<Product>, val batches: List<Batch>)

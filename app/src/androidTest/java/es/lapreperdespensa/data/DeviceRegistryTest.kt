@@ -39,6 +39,7 @@ class DeviceRegistryTest {
         assertNull(registry.authenticate(challenge, proof))
         val approved = registry.approveOnCentral(public, member.id)
         assertEquals(keyId, approved.keyId)
+        assertEquals(approved, registry.approveOnCentral(public, member.id))
         val next = registry.newChallenge(keyId)
         assertEquals(member.id, registry.authenticate(next, credentials.signChallenge(next.bytes)))
         assertNull(registry.authenticate(next, credentials.signChallenge(next.bytes)))
