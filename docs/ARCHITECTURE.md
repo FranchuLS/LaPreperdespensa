@@ -12,9 +12,10 @@ Kotlin 2.0 era correcto pero no reciente: Kotlin 2.5.0 es estable (diciembre 202
 - `products`: UUID, nombre, descripción, tipo, reserva/diario, código opcional, fecha de eliminación lógica.
 - `batches`: UUID, ID de producto, cantidad entera no negativa y fecha ISO `yyyy-MM-dd` opcional. Alta inicial crea un lote; si el código ya existe, se confirma crear otro lote del mismo producto. En ese caso prevalecen los metadatos del producto existente; editar la ficha queda pendiente. Al escanear un código existente, se puede sumar una unidad a un lote elegido (sin cambiar su fecha) o continuar a mano para crear otro lote con fecha distinta. Ambas reposiciones se auditan en la misma transacción.
 - `events`: UUID de operación, producto/lote, ID y nombre de actor, acción, delta, milisegundos UTC e instantánea legible. Alta, resta y eliminación se confirman atómicamente con los datos mediante `RoomDatabase.withTransaction`.
+- Caducidad: un lote se considera disponible durante toda su fecha; desde el día siguiente deja de contar para stock y no se puede restar ni reponer rápidamente. La tarea periódica y la apertura de la app ponen a cero los lotes vencidos con evento `EXPIRE`, identificador de actor `system:expiry`, nombre «Sistema», cantidad y fecha en la instantánea, en una misma transacción; solo afecta a ese lote. Los eventos se conservan; la pantalla de movimientos muestra únicamente los dos últimos meses naturales según la zona horaria del dispositivo.
 - El historial actual sirve para auditoría local, **no es aún un protocolo de replicación**: en fase 2 habrá que versionar un payload estructurado (metadatos y fechas de lote), cursors y confirmaciones.
 - Lecturas vienen de Room como fuente local; pantallas no acceden al DAO. El borrado no destruye lotes ni eventos; se oculta del inventario.
-- «Revisar BD» ofrece tres proyecciones paginadas: activos (20 por página), movimientos (20) y productos eliminados (20, con autor del evento de borrado).
+- «Revisar BD» ofrece tres proyecciones paginadas: activos (20 por página), movimientos recientes (20) y productos eliminados (20, con autor del evento de borrado). La pantalla de alertas muestra lotes con fecha entre hoy y 30 días: 16–30 amarillo, 8–15 naranja, 3–7 rojo y 0–2 morado.
 
 ## Fase 2: diseño, todavía NO implementado
 

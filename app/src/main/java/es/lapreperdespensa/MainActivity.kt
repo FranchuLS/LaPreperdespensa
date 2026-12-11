@@ -35,6 +35,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.core.view.WindowCompat
 import androidx.navigation.compose.NavHost
@@ -46,6 +47,7 @@ import coil3.gif.AnimatedImageDecoder
 import coil3.gif.GifDecoder
 import coil3.request.ImageRequest
 import es.lapreperdespensa.ui.screens.AddScreen
+import es.lapreperdespensa.ui.screens.AlertsScreen
 import es.lapreperdespensa.ui.screens.AuthScreen
 import es.lapreperdespensa.ui.screens.HistoryScreen
 import es.lapreperdespensa.ui.screens.HomeScreen
@@ -58,7 +60,9 @@ import es.lapreperdespensa.ui.theme.Muted
 import es.lapreperdespensa.ui.theme.Paper
 import es.lapreperdespensa.ui.components.LabelPill
 import es.lapreperdespensa.ui.viewmodel.SessionViewModel
+import java.time.LocalDate
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
     private val requestNotifications = registerForActivityResult(ActivityResultContracts.RequestPermission()) {
@@ -84,17 +88,22 @@ class MainActivity : ComponentActivity() {
         setContent {
             PreperTheme {
                 Surface(Modifier.fillMaxSize()) {
-                    Root(app, onRequestNotifications = {
+                    Root(app, openAlerts = intent.getBooleanExtra("open_alerts", false), onRequestNotifications = {
                         if (Build.VERSION.SDK_INT >= 33) requestNotifications.launch(Manifest.permission.POST_NOTIFICATIONS)
                     })
                 }
             }
         }
     }
+
+    override fun onResume() {
+        super.onResume()
+        lifecycleScope.launch { (application as PreperApp).repository.expireOverdue(LocalDate.now()) }
+    }
 }
 
 @Composable
-private fun Root(app: PreperApp, onRequestNotifications: () -> Unit) {
+private fun Root(app: PreperApp, openAlerts: Boolean, onRequestNotifications: () -> Unit) {
     val factory = remember(app) {
         object : ViewModelProvider.Factory {
             @Suppress("UNCHECKED_CAST")
@@ -106,7 +115,7 @@ private fun Root(app: PreperApp, onRequestNotifications: () -> Unit) {
     val state by sessionViewModel.uiState.collectAsStateWithLifecycle()
     val actor = state.actor
     var splash by remember { mutableStateOf(true) }
-    LaunchedEffect(Unit) { delay(2100); splash = false }
+    LaunchedEffect(Unit) { delay(4100); splash = false }
     if (splash) {
         Splash()
     } else if (!state.ready) {
@@ -116,6 +125,9 @@ private fun Root(app: PreperApp, onRequestNotifications: () -> Unit) {
     } else {
         LaunchedEffect(actor.id) { onRequestNotifications() }
         val nav = rememberNavController()
+        LaunchedEffect(actor.id, openAlerts) {
+            if (openAlerts) nav.navigate("alerts")
+        }
         NavHost(navController = nav, startDestination = "home") {
             composable("home") {
                 HomeScreen(app.repository, actor.name, onNavigate = { nav.navigate(it) }, onLogout = {
@@ -143,6 +155,7 @@ private fun Root(app: PreperApp, onRequestNotifications: () -> Unit) {
                 ListScreen(app.repository, actor, mode = "delete", onHome = { nav.popBackStack("home", false) })
             }
             composable("history") { HistoryScreen(app.repository, onHome = { nav.popBackStack("home", false) }) }
+            composable("alerts") { AlertsScreen(app.repository, onHome = { nav.popBackStack("home", false) }) }
             composable("members") { MembersScreen(app.session, state.members, onHome = { nav.popBackStack("home", false) }) }
         }
     }
