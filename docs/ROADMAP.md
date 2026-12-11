@@ -6,7 +6,7 @@ Funcionalidad de inventario, lotes (mismo código → confirmar nuevo lote), his
 
 ## Fase 2 — sincronización doméstica
 
-Central confirmado: Galaxy S21 dedicado, con cargador y Wi‑Fi; dos o tres clientes y uso offline fuera de casa. Sin inventario real que fusionar, un perfil por móvil, emparejamiento QR cifrado y rechazo explícito de la segunda resta de la última unidad. Faltan versión Android, recuperación del central y reglas para códigos iguales creados offline. El plan detallado y los criterios pendientes están en `docs/LOCAL_SYNC_PROPOSAL.md`. Implementar API de eventos versionada con idempotencia, outbox local, migraciones y pruebas con dos móviles offline.
+Central confirmado: Galaxy S21 con Android 16 dedicado, con cargador y Wi‑Fi; dos o tres clientes y uso offline fuera de casa. Sin inventario real que fusionar, un perfil por móvil, emparejamiento QR cifrado y rechazo explícito de la segunda resta de la última unidad. Códigos duplicados offline quedan en conflicto. Sin nube ni respaldo independiente: la recuperación del central se hará manualmente comparando registros de clientes y puede perder cambios que nunca recibieron. El plan detallado y los criterios pendientes están en `docs/LOCAL_SYNC_PROPOSAL.md`. Implementar API de eventos versionada con idempotencia, outbox local, migraciones y pruebas con dos móviles offline.
 
 ## Mejoras
 
