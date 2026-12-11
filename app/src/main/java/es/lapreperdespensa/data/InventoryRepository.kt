@@ -1,24 +1,29 @@
 package es.lapreperdespensa.data
 
 import androidx.room.withTransaction
+import es.lapreperdespensa.util.ExpiryWindow
 import java.time.LocalDate
+import java.time.ZoneId
 import java.util.UUID
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 
 class InventoryRepository(private val db: InventoryDatabase) {
     private val dao = db.inventoryDao()
     fun products(query: String, type: String, reserve: Boolean?, page: Int): Flow<List<ProductWithQuantity>> =
-        dao.products(query.trim(), type, reserve, 20, page * 20)
+        dao.products(query.trim(), type, reserve, LocalDate.now().toString(), 20, page * 20)
     fun count(query: String, type: String, reserve: Boolean?): Flow<Int> =
         dao.productCount(query.trim(), type, reserve)
     fun batches(id: String) = dao.batches(id)
-    fun events(page: Int) = dao.events(20, page * 20)
+    fun events(page: Int, today: LocalDate = LocalDate.now()) =
+        dao.events(today.minusMonths(2).atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli(), 20, page * 20)
+    fun alerts(today: LocalDate = LocalDate.now()) = dao.alerts(today.toString(), ExpiryWindow.cutoff(today).toString())
     fun deletedProducts(page: Int) = dao.deletedProducts(20, page * 20)
     fun deletedCount() = dao.deletedCount()
     fun members() = dao.members()
     suspend fun memberByName(name: String) = dao.memberByName(name.trim())
     suspend fun register(member: Member) = dao.insertMember(member)
-    suspend fun expiring(cutoff: LocalDate) = dao.expiring(cutoff.toString())
+    suspend fun expiring(today: LocalDate) = alerts(today).first()
     suspend fun activeByBarcode(barcode: String): Product? =
         barcode.trim().takeIf { it.isNotBlank() }?.let { dao.activeByBarcode(it) }
 
@@ -53,7 +58,7 @@ class InventoryRepository(private val db: InventoryDatabase) {
         val product = dao.product(productId) ?: return@withTransaction false
         if (product.deletedAt != null) return@withTransaction false
         val batch = dao.batch(batchId) ?: return@withTransaction false
-        if (batch.productId != productId) return@withTransaction false
+        if (batch.productId != productId || (batch.expiresOn != null && batch.expiresOn < LocalDate.now().toString())) return@withTransaction false
         require(batch.quantity < Int.MAX_VALUE) { "El lote ha alcanzado la cantidad máxima" }
         dao.setQuantity(batch.id, batch.quantity + 1)
         dao.insertEvent(event(product, batch.id, actor, "ADD_BATCH", 1))
@@ -63,7 +68,7 @@ class InventoryRepository(private val db: InventoryDatabase) {
     suspend fun subtract(productId: String, actor: Member): Boolean = db.withTransaction {
         val product = dao.product(productId) ?: return@withTransaction false
         if (product.deletedAt != null) return@withTransaction false
-        val batch = dao.availableBatches(productId).firstOrNull() ?: return@withTransaction false
+        val batch = dao.availableBatches(productId, LocalDate.now().toString()).firstOrNull() ?: return@withTransaction false
         dao.setQuantity(batch.id, batch.quantity - 1)
         dao.insertEvent(event(product, batch.id, actor, "SUBTRACT", -1))
         true
@@ -72,10 +77,27 @@ class InventoryRepository(private val db: InventoryDatabase) {
     suspend fun delete(productId: String, actor: Member): Boolean = db.withTransaction {
         val product = dao.product(productId) ?: return@withTransaction false
         if (product.deletedAt != null) return@withTransaction false
-        val remaining = dao.availableBatches(productId).sumOf { it.quantity }
+        val remaining = dao.availableBatches(productId, LocalDate.now().toString()).sumOf { it.quantity }
         if (dao.softDelete(productId, System.currentTimeMillis()) != 1) return@withTransaction false
         dao.insertEvent(event(product, null, actor, "DELETE", -remaining))
         true
+    }
+
+    suspend fun expireOverdue(today: LocalDate = LocalDate.now()): Int = db.withTransaction {
+        val expired = dao.overdueBatches(today.toString())
+        expired.forEach { batch ->
+            val product = dao.product(batch.productId) ?: return@forEach
+            dao.setQuantity(batch.batchId, 0)
+            dao.insertEvent(
+                event(product, batch.batchId, SYSTEM_ACTOR, "EXPIRE", -batch.quantity)
+                    .copy(snapshot = "${product.name} · Caducidad: ${batch.expiresOn} · ${batch.quantity} uds. retiradas"),
+            )
+        }
+        expired.size
+    }
+
+    private companion object {
+        val SYSTEM_ACTOR = Member("system:expiry", "Sistema", "", "")
     }
 
     private fun event(product: Product, batchId: String?, actor: Member, action: String, delta: Int) =

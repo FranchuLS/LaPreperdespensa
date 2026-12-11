@@ -91,13 +91,14 @@ interface InventoryDao {
     @Insert(onConflict = OnConflictStrategy.ABORT)
     suspend fun insertMember(member: Member)
 
-    @Query("""SELECT p.*, COALESCE((SELECT SUM(b.quantity) FROM batches b WHERE b.productId = p.id), 0) AS quantity
+    @Query("""SELECT p.*, COALESCE((SELECT SUM(b.quantity) FROM batches b
+        WHERE b.productId = p.id AND (b.expiresOn IS NULL OR b.expiresOn >= :today)), 0) AS quantity
         FROM products p WHERE p.deletedAt IS NULL AND
         (:query = '' OR p.name LIKE '%' || :query || '%' COLLATE NOCASE OR
          p.description LIKE '%' || :query || '%' COLLATE NOCASE OR p.barcode = :query)
         AND (:type = '' OR p.type = :type) AND (:reserve IS NULL OR p.reserve = :reserve)
         ORDER BY p.name COLLATE NOCASE LIMIT :limit OFFSET :offset""")
-    fun products(query: String, type: String, reserve: Boolean?, limit: Int, offset: Int): Flow<List<ProductWithQuantity>>
+    fun products(query: String, type: String, reserve: Boolean?, today: String, limit: Int, offset: Int): Flow<List<ProductWithQuantity>>
 
     @Query("SELECT COUNT(*) FROM products WHERE deletedAt IS NULL AND (:type = '' OR type = :type) AND (:reserve IS NULL OR reserve = :reserve) AND (:query = '' OR name LIKE '%' || :query || '%' COLLATE NOCASE OR description LIKE '%' || :query || '%' COLLATE NOCASE OR barcode = :query)")
     fun productCount(query: String, type: String, reserve: Boolean?): Flow<Int>
@@ -111,8 +112,8 @@ interface InventoryDao {
     @Query("SELECT * FROM batches WHERE productId = :productId ORDER BY (expiresOn IS NULL), expiresOn, id")
     fun batches(productId: String): Flow<List<Batch>>
 
-    @Query("SELECT * FROM batches WHERE productId = :productId AND quantity > 0 ORDER BY (expiresOn IS NULL), expiresOn, id")
-    suspend fun availableBatches(productId: String): List<Batch>
+    @Query("SELECT * FROM batches WHERE productId = :productId AND quantity > 0 AND (expiresOn IS NULL OR expiresOn >= :today) ORDER BY (expiresOn IS NULL), expiresOn, id")
+    suspend fun availableBatches(productId: String, today: String): List<Batch>
 
     @Query("SELECT * FROM batches WHERE id = :id LIMIT 1")
     suspend fun batch(id: String): Batch?
@@ -125,8 +126,8 @@ interface InventoryDao {
     suspend fun softDelete(id: String, timestamp: Long): Int
     @Insert suspend fun insertEvent(event: InventoryEvent)
 
-    @Query("SELECT * FROM events ORDER BY occurredAt DESC, id DESC LIMIT :limit OFFSET :offset")
-    fun events(limit: Int, offset: Int): Flow<List<InventoryEvent>>
+    @Query("SELECT * FROM events WHERE occurredAt >= :since ORDER BY occurredAt DESC, id DESC LIMIT :limit OFFSET :offset")
+    fun events(since: Long, limit: Int, offset: Int): Flow<List<InventoryEvent>>
 
     @Query("""SELECT p.id, p.name, p.description, p.type, p.barcode, p.deletedAt,
         e.actorName AS deletedBy FROM products p JOIN events e ON e.productId = p.id
@@ -137,8 +138,11 @@ interface InventoryDao {
     @Query("SELECT COUNT(*) FROM products WHERE deletedAt IS NOT NULL")
     fun deletedCount(): Flow<Int>
 
-    @Query("SELECT b.productId, p.name AS productName, b.id AS batchId, b.quantity, b.expiresOn FROM batches b JOIN products p ON p.id = b.productId WHERE p.deletedAt IS NULL AND b.quantity > 0 AND b.expiresOn IS NOT NULL AND b.expiresOn <= :cutoff ORDER BY b.expiresOn")
-    suspend fun expiring(cutoff: String): List<ExpiringBatch>
+    @Query("SELECT b.productId, p.name AS productName, b.id AS batchId, b.quantity, b.expiresOn FROM batches b JOIN products p ON p.id = b.productId WHERE p.deletedAt IS NULL AND b.quantity > 0 AND b.expiresOn BETWEEN :today AND :cutoff ORDER BY b.expiresOn, p.name")
+    fun alerts(today: String, cutoff: String): Flow<List<ExpiringBatch>>
+
+    @Query("SELECT b.productId, p.name AS productName, b.id AS batchId, b.quantity, b.expiresOn FROM batches b JOIN products p ON p.id = b.productId WHERE p.deletedAt IS NULL AND b.quantity > 0 AND b.expiresOn < :today ORDER BY b.expiresOn, b.id")
+    suspend fun overdueBatches(today: String): List<ExpiringBatch>
 }
 
 @Database(entities = [Member::class, Product::class, Batch::class, InventoryEvent::class], version = 1, exportSchema = true)
