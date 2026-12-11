@@ -1,7 +1,7 @@
 # Propuesta para 0.4.0 — sincronización doméstica
 
 > Diseño en preparación. **No hay servidor ni sincronización implementados** en esta rama.
-> La rama incluye una copia de la 0.3.0 aún pendiente de aprobación; no debe integrarse antes de probar el APK completo.
+> La rama incluye los cambios de la 0.3.0, ya probada por el usuario e integrada en `develop` y `main`. La 0.4.0 sigue pendiente de implementación, APK y aprobación antes de integrarla.
 
 ## Confirmado
 
@@ -14,6 +14,7 @@
 - Si dos clientes crean offline productos con el mismo código, el primero puede confirmarse y el segundo queda en conflicto para revisión: no se fusiona automáticamente.
 - No habrá nube ni copias en línea. El usuario prefiere recuperar manualmente un central nuevo a partir de los datos conservados en los demás móviles, contrastándolos antes de aceptar un estado. El central mostrará cuándo se conectó cada cliente por última vez.
 - No se enviará el inventario, el PIN ni identificadores del hogar a servicios de Internet.
+- Todo el software, transporte y dependencias de esta fase deben poder usarse **sin pagos, suscripciones ni servicios de pago**. La sincronización seguirá siendo local; no dependerá de un servicio externo, aunque las herramientas de desarrollo y descarga de dependencias puedan necesitar Internet.
 
 ## Flujo recomendado
 
