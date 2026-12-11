@@ -7,12 +7,12 @@
 
 - Un Samsung Galaxy S21 con Android 16, fijo en casa, conectado al cargador y a la Wi‑Fi, será el dispositivo **Central**. Habrá otros dos o tres móviles **Cliente**.
 - Todavía no hay inventario real que fusionar: se iniciará un hogar nuevo y se probará primero con datos ficticios.
-- Un perfil por móvil. El PIN local no se envía al central; cada operación debe conservar un ID de actor estable para el historial.
+- Un perfil por móvil. Solo el central da de alta usuarios; cada móvil guarda su PIN local, que no se envía al central. Cada operación conserva un ID de actor estable para el historial. Si el móvil pasa a otra persona, se crea una identidad nueva sin reasignar la autoría previa.
 - La app debe poder registrar altas, reposiciones y restas fuera de casa, incluso con datos móviles o sin red. Se sincronizarán al volver a estar disponible el central en la LAN.
 - Los clientes se autorizan con un QR temporal mostrado por el central y una conexión cifrada. La Wi‑Fi o el SSID por sí solos **no** son una credencial.
 - Si dos clientes restan sin conexión la última unidad de un lote, el central acepta una operación y rechaza la otra como conflicto visible; nunca admite cantidades negativas.
 - Si dos clientes crean offline productos con el mismo código, el primero puede confirmarse y el segundo queda en conflicto para revisión: no se fusiona automáticamente.
-- No habrá nube ni copias en línea. El usuario prefiere recuperar manualmente un central nuevo a partir de los datos conservados en los demás móviles, contrastándolos antes de aceptar un estado.
+- No habrá nube ni copias en línea. El usuario prefiere recuperar manualmente un central nuevo a partir de los datos conservados en los demás móviles, contrastándolos antes de aceptar un estado. El central mostrará cuándo se conectó cada cliente por última vez.
 - No se enviará el inventario, el PIN ni identificadores del hogar a servicios de Internet.
 
 ## Flujo recomendado
@@ -24,6 +24,17 @@
 5. El central valida y aplica las operaciones secuencialmente. Si una resta agotaría un lote, rechaza esa operación; el cliente conserva el intento como conflicto visible, corrige su vista local con el estado confirmado y permite resolverlo manualmente. Nunca se usa «la última escritura gana» para cantidades.
 6. La caducidad automática no debe originar varias restas distintas para un mismo lote en cada dispositivo: el central genera el evento autoritativo una sola vez; los clientes pueden ocultar localmente un lote vencido mientras esperan su confirmación.
 7. Cada cliente conserva también los eventos confirmados que recibió, más sus operaciones pendientes. Si el S21 se pierde, el usuario designa manualmente un nuevo central y compara los registros de todos los móviles disponibles antes de continuar. **No se puede recuperar un evento que solo estaba en el central y que nadie más recibió**; la app debe advertir de secuencias faltantes y conflictos, no afirmar que restauró una copia completa.
+
+## Recuperación manual propuesta por el usuario
+
+1. Instalar la app en otro móvil designado como central; empieza con inventario vacío. Dar de alta allí a los usuarios. Al volver a vincular cada cliente, preservar la identidad/autoría anterior y establecer el PIN únicamente en el propio cliente; no copiar ni solicitar PIN al central.
+2. Si se presenta un solo cliente, pedir confirmación antes de usar sus datos como punto de partida, **sin esperar a los demás**. Si ya hay varios, elegir **en la pantalla del central** qué cliente será el origen primario. No elegirlo automáticamente por haber conectado primero.
+3. Comparar después los historiales de los demás clientes: omitir operaciones idénticas ya presentes, revisar diferencias y solicitar **en el central** confirmación del stock físico del producto cuando no se pueda resolver un conflicto. No sobrescribir silenciosamente el primario con el último que llegue.
+4. Mostrar la última conexión conocida de cada cliente para ayudar a valorar qué datos podrían faltar. Un hueco de secuencia o un evento exclusivo del S21 perdido no se puede reconstruir mediante comparación: indicarlo como incertidumbre, sin fabricar historial ni afirmar que todas las bases estaban iguales.
+
+5. Antes de vincular de nuevo cada cliente, confirmar **desde el central** a qué identidad histórica corresponde para conservar la autoría sin copiar PIN ni fiarse solo del nombre.
+
+La fecha de última conexión es información auxiliar, no prueba de que el cliente tenga una copia completa. Aún falta diseñar y probar el mecanismo seguro de esta confirmación y la reconciliación de secuencias faltantes; las decisiones de producto anteriores no constituyen una recuperación ya implementada.
 
 No se comparte el archivo SQLite por red ni se escribe «a la vez» en dos bases como una transacción distribuida. La actualización es **eventual**: primero cambia el móvil que edita; el central confirma cuando es alcanzable y los demás móviles reciben el resultado en su siguiente sincronización.
 
@@ -39,8 +50,8 @@ Fuentes oficiales: [permiso LAN](https://developer.android.com/privacy-and-secur
 ## Pendiente antes de implementar transporte
 
 - Comprobar en el S21 con Android 16 la política de ahorro de batería, los permisos LAN y si el servicio puede mantenerse activo con notificación persistente.
-- Decidir cómo se crea y cambia el único perfil asignado a cada móvil sin perder la atribución de movimientos previos. La pantalla actual permite varios miembros locales; hay que adaptar esa interacción.
-- Definir y probar la recuperación **manual a partir de los clientes**, incluidos registros faltantes, operaciones pendientes y conflictos; un cliente no debe autoproclamarse central. Sin respaldo independiente, las operaciones exclusivas del central pueden perderse definitivamente.
+- Diseñar el alta de usuarios **solo desde el central** y el PIN local por cliente, incluida sustitución del propietario con un ID nuevo. La pantalla actual permite varios miembros locales; hay que adaptar esa interacción sin perder autoría.
+- Definir y probar los pasos de recuperación manual descritos arriba, incluidos historiales faltantes, operaciones pendientes y conflictos; un cliente no debe autoproclamarse central. Sin respaldo independiente, las operaciones exclusivas del central pueden perderse definitivamente.
 - Verificar en dos móviles reales el descubrimiento LAN (con entrada manual de dirección como respaldo), cifrado/emparejamiento, permisos Android y restricciones de servicio en segundo plano.
 
 ## Entrega incremental
