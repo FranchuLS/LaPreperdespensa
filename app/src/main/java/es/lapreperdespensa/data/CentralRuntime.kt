@@ -6,6 +6,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 class CentralRuntime {
     val ticket = MutableStateFlow<PairingTicket?>(null)
     val error = MutableStateFlow<String?>(null)
+    val status = MutableStateFlow("Detenido")
     var server: LanCentralServer? = null
         private set
 
@@ -13,5 +14,6 @@ class CentralRuntime {
     fun setActive(value: LanCentralServer?, currentTicket: PairingTicket?) {
         server = value
         ticket.value = currentTicket
+        status.value = if (currentTicket == null) "Detenido" else "Escuchando en ${currentTicket.host}:${currentTicket.port}"
     }
 }

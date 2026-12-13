@@ -22,13 +22,17 @@ data class PairedCentral(
 
 data class SyncConfiguration(
     val role: String = "unconfigured",
+    val centralPort: Int = DEFAULT_CENTRAL_PORT,
     val central: PairedCentral? = null,
     val cursor: Long = 0,
     val lastSuccessAt: Long? = null,
 )
 
+const val DEFAULT_CENTRAL_PORT = 46124
+
 class SyncSettings(private val context: Context) {
     private val role = stringPreferencesKey("role")
+    private val selectedCentralPort = intPreferencesKey("listening_port")
     private val host = stringPreferencesKey("central_host")
     private val port = intPreferencesKey("central_port")
     private val fingerprint = stringPreferencesKey("central_fingerprint")
@@ -42,12 +46,20 @@ class SyncSettings(private val context: Context) {
             prefs[fingerprint] != null && prefs[memberId] != null && prefs[memberName] != null
         ) PairedCentral(prefs[host]!!, prefs[port]!!, prefs[fingerprint]!!, prefs[memberId]!!, prefs[memberName]!!)
         else null
-        SyncConfiguration(prefs[role] ?: "unconfigured", central, prefs[cursor] ?: 0, prefs[lastSuccess])
+        SyncConfiguration(prefs[role] ?: "unconfigured",
+            prefs[selectedCentralPort] ?: DEFAULT_CENTRAL_PORT,
+            central, prefs[cursor] ?: 0, prefs[lastSuccess])
     }
 
     suspend fun configureCentral() {
         require(configuration.first().role == "unconfigured")
         context.syncDataStore.edit { it[role] = "central" }
+    }
+
+    suspend fun setCentralPort(value: Int) {
+        require(value in 1024..65535) { "Puerto fuera de rango (1024–65535)" }
+        require(configuration.first().role == "central")
+        context.syncDataStore.edit { it[selectedCentralPort] = value }
     }
 
     suspend fun beginClient() {
@@ -68,11 +80,15 @@ class SyncSettings(private val context: Context) {
         }
     }
 
-    suspend fun updateHost(newHost: String) {
+    suspend fun updateEndpoint(newHost: String, newPort: Int) {
         val config = configuration.first()
         val central = requireNotNull(config.central)
-        PairingTicket(newHost, central.port, central.fingerprint, "a".repeat(43), 1)
-        context.syncDataStore.edit { it[host] = newHost }
+        require(newPort in 1024..65535) { "Puerto fuera de rango (1024–65535)" }
+        PairingTicket(newHost, newPort, central.fingerprint, "a".repeat(43), 1)
+        context.syncDataStore.edit {
+            it[host] = newHost
+            it[port] = newPort
+        }
     }
 
     suspend fun recordCursor(value: Long) {

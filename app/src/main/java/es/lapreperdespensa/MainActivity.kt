@@ -5,6 +5,9 @@ import android.os.Build
 import android.os.Bundle
 import android.net.ConnectivityManager
 import android.net.Network
+import android.net.NetworkCapabilities
+import android.net.NetworkRequest
+import android.net.LinkProperties
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
@@ -74,11 +77,14 @@ import kotlinx.coroutines.flow.first
 
 class MainActivity : ComponentActivity() {
     private val networkCallback = object : ConnectivityManager.NetworkCallback() {
-        override fun onAvailable(network: Network) {
-            lifecycleScope.launch {
-                val app = application as PreperApp
-                if (app.syncSettings.configuration.first().role == "client") app.syncCoordinator.synchronize()
-            }
+        override fun onAvailable(network: Network) = syncOnWifi()
+        override fun onLinkPropertiesChanged(network: Network, linkProperties: LinkProperties) = syncOnWifi()
+    }
+
+    private fun syncOnWifi() {
+        lifecycleScope.launch {
+            val app = application as PreperApp
+            if (app.syncSettings.configuration.first().role == "client") app.syncCoordinator.synchronize()
         }
     }
 
@@ -127,7 +133,8 @@ class MainActivity : ComponentActivity() {
 
     override fun onStart() {
         super.onStart()
-        getSystemService(ConnectivityManager::class.java).registerDefaultNetworkCallback(networkCallback)
+        val request = NetworkRequest.Builder().addTransportType(NetworkCapabilities.TRANSPORT_WIFI).build()
+        getSystemService(ConnectivityManager::class.java).registerNetworkCallback(request, networkCallback)
     }
 
     override fun onStop() {
@@ -206,7 +213,7 @@ private fun Root(app: PreperApp, openAlerts: Boolean, onRequestNotifications: ()
                 configuration!!.role == "central", onHome = { nav.popBackStack("home", false) }) }
             composable("sync") {
                 if (configuration!!.role == "central") {
-                    CentralSyncScreen(app, state.members, onHome = { nav.popBackStack("home", false) })
+                    CentralSyncScreen(app, configuration!!, state.members, onHome = { nav.popBackStack("home", false) })
                 } else {
                     ClientSyncScreen(app, configuration!!, onHome = { nav.popBackStack("home", false) })
                 }

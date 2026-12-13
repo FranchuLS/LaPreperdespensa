@@ -1,7 +1,9 @@
 package es.lapreperdespensa.data
 
+import android.net.Network
 import java.io.DataInputStream
 import java.io.DataOutputStream
+import java.net.InetSocketAddress
 import java.util.Base64
 import javax.net.ssl.SSLSocket
 import kotlinx.coroutines.Dispatchers
@@ -11,7 +13,7 @@ import org.json.JSONObject
 data class PairingResult(val memberId: String, val memberName: String)
 
 /** Every connection pins the central certificate; there is no HTTP fallback. */
-class LanClient(private val credentials: DeviceCredentials) {
+class LanClient(private val credentials: DeviceCredentials, private val network: Network) {
     suspend fun pair(ticket: PairingTicket): PairingResult = withContext(Dispatchers.IO) {
         ticket.requireNotExpired()
         connect(ticket.host, ticket.port, ticket.certificateSha256) { input, output ->
@@ -31,17 +33,7 @@ class LanClient(private val credentials: DeviceCredentials) {
         pending: List<SyncOperation>, cursor: Long,
     ): SyncResponse = withContext(Dispatchers.IO) {
         connect(host, port, fingerprint) { input, output ->
-            val keyId = credentials.publicKeyId(credentials.devicePublicKey())
-            LanFrames.write(output, JSONObject().put("type", "auth").put("keyId", keyId))
-            val request = LanFrames.read(input)
-            require(request.optString("type") == "challenge") { "El central rechazó la conexión" }
-            val challenge = Base64.getDecoder().decode(request.getString("value"))
-            LanFrames.write(output, JSONObject().put("type", "proof")
-                .put("signature", Base64.getEncoder().encodeToString(credentials.signChallenge(challenge))))
-            val authorized = LanFrames.read(input)
-            require(authorized.optString("type") == "authenticated" &&
-                authorized.optString("memberId") == memberId
-            ) { "Este móvil no está autorizado para este usuario" }
+            authenticate(input, output, memberId)
             val receipts = mutableListOf<OperationReceipt>()
             for (operation in pending) {
                 LanFrames.write(output, JSONObject().put("type", "submit")
@@ -92,14 +84,37 @@ class LanClient(private val credentials: DeviceCredentials) {
         }
     }
 
+    suspend fun probe(host: String, port: Int, fingerprint: String, memberId: String): Unit =
+        withContext(Dispatchers.IO) {
+            connect(host, port, fingerprint) { input, output -> authenticate(input, output, memberId) }
+        }
+
+    private fun authenticate(input: DataInputStream, output: DataOutputStream, memberId: String) {
+        val keyId = credentials.publicKeyId(credentials.devicePublicKey())
+        LanFrames.write(output, JSONObject().put("type", "auth").put("keyId", keyId))
+        val request = LanFrames.read(input)
+        require(request.optString("type") == "challenge") { "El central rechazó la conexión" }
+        val challenge = Base64.getDecoder().decode(request.getString("value"))
+        LanFrames.write(output, JSONObject().put("type", "proof")
+            .put("signature", Base64.getEncoder().encodeToString(credentials.signChallenge(challenge))))
+        val authorized = LanFrames.read(input)
+        require(authorized.optString("type") == "authenticated" &&
+            authorized.optString("memberId") == memberId
+        ) { "Este móvil no está autorizado para este usuario" }
+    }
+
     private fun <T> connect(
         host: String, port: Int, fingerprint: String,
         action: (DataInputStream, DataOutputStream) -> T,
-    ): T = (credentials.pinnedClientTlsContext(fingerprint).socketFactory
-        .createSocket(host, port) as SSLSocket).use { socket ->
-        socket.soTimeout = 135_000 // Pairing waits for an explicit approval on the S21.
-        socket.startHandshake()
-        action(DataInputStream(socket.inputStream), DataOutputStream(socket.outputStream))
+    ): T = network.socketFactory.createSocket().use { raw ->
+        raw.connect(InetSocketAddress(host, port), 5_000)
+        (credentials.pinnedClientTlsContext(fingerprint).socketFactory
+            .createSocket(raw, host, port, true) as SSLSocket).use { socket ->
+            socket.soTimeout = 10_000
+            socket.startHandshake()
+            socket.soTimeout = 135_000 // Pairing waits for explicit approval on the central.
+            action(DataInputStream(socket.inputStream), DataOutputStream(socket.outputStream))
+        }
     }
 
     private fun JSONObject.optStringOrNull(key: String) =

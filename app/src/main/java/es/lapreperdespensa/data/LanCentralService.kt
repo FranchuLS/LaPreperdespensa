@@ -6,18 +6,16 @@ import android.app.NotificationManager
 import android.app.Service
 import android.content.Intent
 import android.content.pm.ServiceInfo
-import android.net.ConnectivityManager
-import android.net.NetworkCapabilities
 import android.os.Build
 import android.os.IBinder
 import androidx.core.app.NotificationCompat
 import es.lapreperdespensa.PreperApp
 import es.lapreperdespensa.R
-import java.net.Inet4Address
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 class LanCentralService : Service() {
@@ -41,12 +39,8 @@ class LanCentralService : Service() {
             return START_NOT_STICKY
         }
         running = true
-        val notification: Notification = NotificationCompat.Builder(this, CHANNEL)
-            .setSmallIcon(R.mipmap.ic_launcher)
-            .setContentTitle("Central de la preperdespensa")
-            .setContentText("Disponible solo en esta red Wi-Fi; toca la app para gestionarlo.")
-            .setOngoing(true)
-            .build()
+        if (app.centralRuntime.server == null) app.centralRuntime.status.value = "Iniciando central…"
+        val notification = notification("Iniciando en la Wi-Fi doméstica…")
         try {
             if (Build.VERSION.SDK_INT >= 29) {
                 startForeground(23, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE)
@@ -55,54 +49,55 @@ class LanCentralService : Service() {
             }
         } catch (e: Exception) {
             app.centralRuntime.error.value = e.message ?: "Android no permitió iniciar el central"
+            app.centralRuntime.status.value = "Error al iniciar"
             stopSelf()
             return START_NOT_STICKY
         }
         if (app.centralRuntime.server == null && !startRequested) {
             startRequested = true
             scope.launch {
-            val central = LanCentralServer(
-                DeviceCredentials(),
-                DeviceRegistry(app.database, DeviceCredentials()),
-                CentralInventoryProcessor(app.database),
-            )
-            starting = central
-            try {
-                app.repository.bootstrapCentralOutbox()
-                val host = wifiHost()
-                val ticket = central.start(host)
-                if (!running) {
+                val central = LanCentralServer(
+                    DeviceCredentials(),
+                    DeviceRegistry(app.database, DeviceCredentials()),
+                    CentralInventoryProcessor(app.database),
+                )
+                starting = central
+                try {
+                    app.repository.bootstrapCentralOutbox()
+                    val network = LanWifi.network(this@LanCentralService)
+                        ?: error("No hay Wi-Fi con dirección IPv4 privada")
+                    val host = LanWifi.host(this@LanCentralService, network)
+                    val port = app.syncSettings.configuration.first().centralPort
+                    val ticket = central.start(host, port)
+                    if (!running) {
+                        central.stop()
+                        return@launch
+                    }
+                    app.centralRuntime.error.value = null
+                    app.centralRuntime.setActive(central, ticket)
+                    getSystemService(NotificationManager::class.java).notify(
+                        23, notification("Escuchando en ${ticket.host}:${ticket.port}"),
+                    )
+                } catch (e: Exception) {
                     central.stop()
-                    return@launch
+                    app.centralRuntime.error.value = e.message ?: "El central no pudo abrir el puerto Wi-Fi"
+                    app.centralRuntime.status.value = "Error al abrir el puerto"
+                    stopSelf()
+                } finally {
+                    starting = null
                 }
-                app.centralRuntime.error.value = null
-                app.centralRuntime.setActive(central, ticket)
-            } catch (e: Exception) {
-                central.stop()
-                app.centralRuntime.error.value = e.message ?: "El central no pudo abrir el puerto Wi-Fi"
-                stopSelf()
-            } finally {
-                starting = null
-            }
             }
         }
         return START_NOT_STICKY
     }
 
-    private fun wifiHost(): String {
-        val connectivity = getSystemService(ConnectivityManager::class.java)
-        val network = connectivity.activeNetwork ?: error("Conecta el central a la Wi-Fi doméstica")
-        val caps = connectivity.getNetworkCapabilities(network)
-        check(caps?.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) == true) {
-            "La conexión activa no es Wi-Fi"
-        }
-        val addresses = connectivity.getLinkProperties(network)?.linkAddresses.orEmpty()
-        return addresses.asSequence().map { it.address }
-            .filterIsInstance<Inet4Address>().map { it.hostAddress ?: "" }
-            .firstOrNull {
-                runCatching { PairingTicket(it, 1, "00".repeat(32), "a".repeat(43), 1) }.isSuccess
-            } ?: error("La Wi-Fi no tiene dirección IPv4 privada")
-    }
+    private fun notification(text: String): Notification =
+        NotificationCompat.Builder(this, CHANNEL)
+            .setSmallIcon(R.mipmap.ic_launcher)
+            .setContentTitle("Central de la preperdespensa")
+            .setContentText(text)
+            .setOngoing(true)
+            .build()
 
     override fun onDestroy() {
         running = false

@@ -26,6 +26,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.google.zxing.BarcodeFormat
@@ -34,6 +36,7 @@ import es.lapreperdespensa.PreperApp
 import es.lapreperdespensa.data.DeviceCredentials
 import es.lapreperdespensa.data.LanCentralService
 import es.lapreperdespensa.data.LanClient
+import es.lapreperdespensa.data.LanWifi
 import es.lapreperdespensa.data.Member
 import es.lapreperdespensa.data.PairingResult
 import es.lapreperdespensa.data.PairingTicket
@@ -67,15 +70,23 @@ fun ChooseSyncRole(app: PreperApp, members: List<Member>) {
 }
 
 @Composable
-fun CentralSyncScreen(app: PreperApp, members: List<Member>, onHome: () -> Unit) {
+fun CentralSyncScreen(app: PreperApp, configuration: SyncConfiguration, members: List<Member>, onHome: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val ticket by app.centralRuntime.ticket.collectAsStateWithLifecycle()
     val failure by app.centralRuntime.error.collectAsStateWithLifecycle()
+    val centralStatus by app.centralRuntime.status.collectAsStateWithLifecycle()
     val server = app.centralRuntime.server
     val candidate by remember(server) {
         server?.pairingCandidate ?: kotlinx.coroutines.flow.MutableStateFlow(null)
     }.collectAsStateWithLifecycle()
+    val lastPeer by remember(server) {
+        server?.lastPeer ?: kotlinx.coroutines.flow.MutableStateFlow(null)
+    }.collectAsStateWithLifecycle()
+    val connectionState by remember(server) {
+        server?.connectionState ?: kotlinx.coroutines.flow.MutableStateFlow("Ningún móvil ha intentado conectar")
+    }.collectAsStateWithLifecycle()
+    var chosenPort by remember(configuration.centralPort) { mutableStateOf(configuration.centralPort.toString()) }
     var confirm by remember { mutableStateOf<Member?>(null) }
     var message by remember { mutableStateOf("") }
     PantryPage("Sincronización", "HOGAR / CENTRAL", onHome) {
@@ -83,12 +94,30 @@ fun CentralSyncScreen(app: PreperApp, members: List<Member>, onHome: () -> Unit)
             verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text("El central debe seguir encendido, cargando y conectado a la Wi-Fi.")
             Text("Versión de prueba: si se pierde el S21, todavía no hay recuperación guiada. No uses inventario real.")
+            Text("Puerto configurado: ${configuration.centralPort}. Solo está abierto cuando el estado indica «Escuchando».")
+            Text("Estado del central: $centralStatus")
+            Text("Red: $connectionState")
             if (ticket == null) {
-                Button(onClick = {
+                OutlinedTextField(
+                    chosenPort, { chosenPort = it.filter(Char::isDigit).take(5) },
+                    label = { Text("Puerto del central (1024–65535)") },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                )
+                OutlinedButton(onClick = {
+                    scope.launch {
+                        runCatching { app.syncSettings.setCentralPort(chosenPort.toInt()) }
+                            .onSuccess { message = "Puerto guardado: $chosenPort" }
+                            .onFailure { message = it.message ?: "Puerto inválido" }
+                    }
+                }) { Text("Guardar puerto") }
+                Button(enabled = chosenPort == configuration.centralPort.toString() &&
+                    centralStatus == "Detenido", onClick = {
+                    app.centralRuntime.error.value = null
                     ContextCompat.startForegroundService(context, Intent(context, LanCentralService::class.java))
                 }) { Text("Iniciar central") }
             } else {
-                Text("Central disponible en ${ticket!!.host}:${ticket!!.port}")
+                Text("Disponible en IP ${ticket!!.host} · PUERTO ${ticket!!.port}")
+                Text("Para cambiar el puerto: detén el central, guarda el nuevo y vuelve a iniciarlo. En clientes ya vinculados actualiza IP/puerto manualmente.")
                 TicketImage(ticket!!.asQrText())
                 Text("QR temporal: caduca en 5 minutos. Muéstralo a un cliente cada vez.")
                 Button(enabled = candidate == null, onClick = {
@@ -100,6 +129,11 @@ fun CentralSyncScreen(app: PreperApp, members: List<Member>, onHome: () -> Unit)
                         .setAction(LanCentralService.ACTION_STOP))
                 }) { Text("Detener central") }
             }
+            if (lastPeer != null) {
+                Text("Último cliente visto: ${lastPeer!!.memberName} · ${java.util.Date(lastPeer!!.at)} · ${lastPeer!!.detail}")
+            } else {
+                Text("Ningún cliente autenticado desde que se inició este central.")
+            }
             if (candidate != null) {
                 Text("Un móvil solicita acceso · clave ${candidate!!.keyId.take(12)}…")
                 Text("Comprueba que acabas de escanear el QR en ese móvil y elige su identidad.")
@@ -110,8 +144,8 @@ fun CentralSyncScreen(app: PreperApp, members: List<Member>, onHome: () -> Unit)
                     Text("Rechazar móvil")
                 }
             }
-            val devices = remember(ticket, candidate) { mutableStateOf(emptyList<es.lapreperdespensa.data.AuthorizedDevice>()) }
-            LaunchedEffect(ticket, candidate) {
+            val devices = remember { mutableStateOf(emptyList<es.lapreperdespensa.data.AuthorizedDevice>()) }
+            LaunchedEffect(ticket, candidate, lastPeer) {
                 devices.value = es.lapreperdespensa.data.DeviceRegistry(
                     app.database, DeviceCredentials(),
                 ).listedDevices()
@@ -178,7 +212,9 @@ fun ClientPairingScreen(app: PreperApp) {
                 try {
                     val ticket = PairingTicket.parse(qrText)
                     ticket.requireNotExpired()
-                    val result = LanClient(DeviceCredentials()).pair(ticket)
+                    val network = LanWifi.network(app)
+                        ?: error("No hay Wi-Fi con dirección IPv4 privada")
+                    val result = LanClient(DeviceCredentials(), network).pair(ticket)
                     app.syncSettings.configureClient(ticket, result)
                 } catch (e: Exception) {
                     error = e.message ?: "No se pudo emparejar"
@@ -213,27 +249,36 @@ fun ClientPinScreen(app: PreperApp, configuration: SyncConfiguration) {
 fun ClientSyncScreen(app: PreperApp, configuration: SyncConfiguration, onHome: () -> Unit) {
     val scope = rememberCoroutineScope()
     val status by app.syncCoordinator.status.collectAsStateWithLifecycle()
+    val lastVerifiedAt by app.syncCoordinator.lastVerifiedAt.collectAsStateWithLifecycle()
     val conflicts by app.repository.conflicts().collectAsStateWithLifecycle(initialValue = emptyList())
     var address by remember(configuration.central?.host) { mutableStateOf(configuration.central?.host.orEmpty()) }
+    var portInput by remember(configuration.central?.port) { mutableStateOf(configuration.central?.port?.toString().orEmpty()) }
     var message by remember { mutableStateOf("") }
     PantryPage("Sincronización", "HOGAR / CLIENTE", onHome) {
         Column(Modifier.verticalScroll(rememberScrollState()).padding(22.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)) {
             Text(status)
+            Text("Central configurado: ${configuration.central?.host}:${configuration.central?.port}")
+            Text("Última conexión TLS autenticada: ${lastVerifiedAt?.let { java.util.Date(it) } ?: "ninguna en esta sesión"}")
             Text("Último éxito: ${configuration.lastSuccessAt?.let { java.util.Date(it) } ?: "nunca"}")
+            OutlinedButton(onClick = { scope.launch { app.syncCoordinator.checkConnection() } }) {
+                Text("Comprobar conexión sin enviar datos")
+            }
             Button(onClick = { scope.launch { app.syncCoordinator.synchronize() } }) {
                 Text("Sincronizar ahora")
             }
             Text("Fuera de casa puedes editar sin conexión; los cambios se enviarán al regresar a la Wi-Fi.")
             Text("Versión de prueba: la recuperación guiada de un central perdido aún no está disponible.")
-            OutlinedTextField(address, { address = it }, label = { Text("IP privada del central (si cambió)") })
+            OutlinedTextField(address, { address = it }, label = { Text("IP privada del central") })
+            OutlinedTextField(portInput, { portInput = it.filter(Char::isDigit).take(5) },
+                label = { Text("Puerto del central") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
             OutlinedButton(onClick = {
                 scope.launch {
-                    runCatching { app.syncSettings.updateHost(address.trim()) }
-                        .onSuccess { message = "Dirección actualizada; la huella TLS sigue fijada" }
-                        .onFailure { message = it.message ?: "Dirección inválida" }
+                    runCatching { app.syncSettings.updateEndpoint(address.trim(), portInput.toInt()) }
+                        .onSuccess { message = "IP y puerto guardados; la huella TLS sigue fijada" }
+                        .onFailure { message = it.message ?: "IP o puerto inválidos" }
                 }
-            }) { Text("Guardar IP") }
+            }) { Text("Guardar IP y puerto") }
             if (message.isNotBlank()) Text(message)
             Text("${conflicts.size} operaciones en conflicto")
             conflicts.forEach {
