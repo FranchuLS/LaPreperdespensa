@@ -6,6 +6,11 @@ import android.app.NotificationManager
 import android.app.Service
 import android.content.Intent
 import android.content.pm.ServiceInfo
+import android.net.ConnectivityManager
+import android.net.LinkProperties
+import android.net.Network
+import android.net.NetworkCapabilities
+import android.net.NetworkRequest
 import android.os.Build
 import android.os.IBinder
 import androidx.core.app.NotificationCompat
@@ -13,24 +18,38 @@ import es.lapreperdespensa.PreperApp
 import es.lapreperdespensa.R
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 class LanCentralService : Service() {
-    private val scope = CoroutineScope(Dispatchers.IO + Job())
+    private val scope = CoroutineScope(Dispatchers.IO + SupervisorJob())
+    private val binding = Mutex()
     @Volatile private var running = false
     @Volatile private var starting: LanCentralServer? = null
-    private var startRequested = false
+    private var observingWifi = false
+    private var boundHost: String? = null
+    private var boundPort: Int? = null
     private val app get() = application as PreperApp
+    private val connectivity get() = getSystemService(ConnectivityManager::class.java)
+    private val notifications get() = getSystemService(NotificationManager::class.java)
+
+    private val wifiCallback = object : ConnectivityManager.NetworkCallback() {
+        override fun onAvailable(network: Network) = refresh()
+        override fun onLinkPropertiesChanged(network: Network, linkProperties: LinkProperties) = refresh()
+        override fun onLost(network: Network) = refresh(network)
+    }
 
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onCreate() {
         super.onCreate()
-        val channel = NotificationChannel(CHANNEL, "Central de la despensa", NotificationManager.IMPORTANCE_LOW)
-        getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
+        notifications.createNotificationChannel(
+            NotificationChannel(CHANNEL, "Central de la despensa", NotificationManager.IMPORTANCE_LOW),
+        )
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -38,24 +57,57 @@ class LanCentralService : Service() {
             stopSelf()
             return START_NOT_STICKY
         }
+        val wasRunning = running
         running = true
-        if (app.centralRuntime.server == null) app.centralRuntime.status.value = "Iniciando central…"
-        val notification = notification("Iniciando en la Wi-Fi doméstica…")
-        try {
-            if (Build.VERSION.SDK_INT >= 29) {
-                startForeground(23, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE)
-            } else {
-                startForeground(23, notification)
+        if (!wasRunning) {
+            try {
+                val initial = notification("Comprobando Wi-Fi doméstica…")
+                if (Build.VERSION.SDK_INT >= 29) {
+                    startForeground(23, initial, ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE)
+                } else {
+                    startForeground(23, initial)
+                }
+            } catch (e: Exception) {
+                app.centralRuntime.error.value = e.message ?: "Android no permitió iniciar el central"
+                stopSelf()
+                return START_NOT_STICKY
             }
-        } catch (e: Exception) {
-            app.centralRuntime.error.value = e.message ?: "Android no permitió iniciar el central"
-            app.centralRuntime.status.value = "Error al iniciar"
-            stopSelf()
-            return START_NOT_STICKY
         }
-        if (app.centralRuntime.server == null && !startRequested) {
-            startRequested = true
-            scope.launch {
+        if (!observingWifi) {
+            observingWifi = true
+            try {
+                connectivity.registerNetworkCallback(
+                    NetworkRequest.Builder().addTransportType(NetworkCapabilities.TRANSPORT_WIFI).build(),
+                    wifiCallback,
+                )
+            } catch (e: Exception) {
+                app.centralRuntime.error.value = e.message ?: "No se pudo observar la Wi-Fi"
+                stopSelf()
+                return START_NOT_STICKY
+            }
+        }
+        refresh()
+        // A system-reclaimed process can restart the foreground central. Explicit stop uses stopSelf().
+        return START_STICKY
+    }
+
+    private fun refresh(lost: Network? = null) {
+        scope.launch {
+            binding.withLock {
+                if (!running) return@withLock
+                val network = LanWifi.network(this@LanCentralService, lost)
+                val host = network?.let { LanWifi.host(this@LanCentralService, it) }
+                val port = app.syncSettings.configuration.first().centralPort
+                if (host == boundHost && port == boundPort && app.centralRuntime.server != null) {
+                    return@withLock
+                }
+                closeListener()
+                if (host == null) {
+                    app.centralRuntime.status.value = "Esperando Wi-Fi con IP privada"
+                    notifications.notify(23, notification("Sin Wi-Fi local · esperando reconexión"))
+                    return@withLock
+                }
+                app.centralRuntime.status.value = "Abriendo $host:$port…"
                 val central = LanCentralServer(
                     DeviceCredentials(),
                     DeviceRegistry(app.database, DeviceCredentials()),
@@ -64,31 +116,35 @@ class LanCentralService : Service() {
                 starting = central
                 try {
                     app.repository.bootstrapCentralOutbox()
-                    val network = LanWifi.network(this@LanCentralService)
-                        ?: error("No hay Wi-Fi con dirección IPv4 privada")
-                    val host = LanWifi.host(this@LanCentralService, network)
-                    val port = app.syncSettings.configuration.first().centralPort
                     val ticket = central.start(host, port)
                     if (!running) {
                         central.stop()
-                        return@launch
+                        return@withLock
                     }
+                    boundHost = host
+                    boundPort = port
                     app.centralRuntime.error.value = null
                     app.centralRuntime.setActive(central, ticket)
-                    getSystemService(NotificationManager::class.java).notify(
-                        23, notification("Escuchando en ${ticket.host}:${ticket.port}"),
-                    )
+                    notifications.notify(23, notification("Escuchando en $host:$port"))
                 } catch (e: Exception) {
                     central.stop()
-                    app.centralRuntime.error.value = e.message ?: "El central no pudo abrir el puerto Wi-Fi"
-                    app.centralRuntime.status.value = "Error al abrir el puerto"
-                    stopSelf()
+                    app.centralRuntime.error.value =
+                        "No se pudo escuchar en $host:$port: ${e.message ?: "puerto no disponible"}"
+                    app.centralRuntime.status.value = "Error al abrir $host:$port · reintenta"
+                    notifications.notify(23, notification("Error en $host:$port · abre la app"))
                 } finally {
                     starting = null
                 }
             }
         }
-        return START_NOT_STICKY
+    }
+
+    private fun closeListener() {
+        starting?.stop()
+        app.centralRuntime.server?.stop()
+        app.centralRuntime.setActive(null, null)
+        boundHost = null
+        boundPort = null
     }
 
     private fun notification(text: String): Notification =
@@ -101,10 +157,8 @@ class LanCentralService : Service() {
 
     override fun onDestroy() {
         running = false
-        startRequested = false
-        starting?.stop()
-        app.centralRuntime.server?.stop()
-        app.centralRuntime.setActive(null, null)
+        if (observingWifi) connectivity.unregisterNetworkCallback(wifiCallback)
+        closeListener()
         scope.cancel()
         super.onDestroy()
     }

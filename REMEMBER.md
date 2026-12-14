@@ -1,6 +1,6 @@
 # Memoria del proyecto
 
-Actualizado: 2026-12-13.
+Actualizado: 2026-12-14.
 
 ## Confirmado por el usuario
 - Nombre: **La preperdespensa**; proyecto en esta carpeta.
@@ -34,6 +34,7 @@ Actualizado: 2026-12-13.
 - Tercer incremento en rama (sin integrar aún): ticket QR temporal y caducidad, certificados TLS fijados por huella y clave de identidad en AndroidKeyStore, Room v4 con registro/revocación de claves aprobadas. Pasan compilación, tests unitarios y 26 pruebas instrumentadas (incluido handshake TLS real y migraciones) en emulador API 37. **No existe todavía UI de emparejamiento, servicio LAN ni reconciliación cliente**. No entregar como APK de sincronización funcional.
 - Cuarto incremento EN CURSO y sin validar físicamente: LAN TLS autenticada, servicio del central, QR visible/escaneable, cliente, snapshot canónico y conflictos persistidos en Room v5. Compila como `0.4.0-beta`, para probar con datos ficticios. **La recuperación manual del central y el flujo de tres móviles aún no están validados**; no afirmar que la 0.4.0 completa ni integrar antes de la aprobación.
 - El usuario detecta en sus móviles que central/cliente no se actualizan ni sabe si conectan. Pide puerto configurable y visible. La beta previa usaba la red predeterminada de Android (posible móvil aun con Wi‑Fi); la corrección en curso selecciona y vincula sockets a la Wi‑Fi, muestra estado/actividad y permite cambiar puerto del central detenido e IP/puerto en clientes ya pareados. Mantener todos los datos y esperar confirmación física, no merge.
+- En beta-9 la primera conexión funciona, pero tras perder Wi‑Fi/esperar/cerrar la app deja de funcionar. Corregir el servicio del central para esperar reconexión de Wi‑Fi y volver a enlazar mismo puerto al cambiar la IP; la IP DHCP puede variar, clientes actualizan destino manualmente o usuario reserva dirección en router. No confundir cierre de Activity con cierre forzoso por Android/usuario; este último no garantiza reinicio. Esperar prueba física antes de merge.
 
 ## Comandos
 - Java 17+ (JBR de Android Studio), SDK Android instalado, Gradle wrapper.

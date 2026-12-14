@@ -97,13 +97,15 @@ fun CentralSyncScreen(app: PreperApp, configuration: SyncConfiguration, members:
             Text("Puerto configurado: ${configuration.centralPort}. Solo está abierto cuando el estado indica «Escuchando».")
             Text("Estado del central: $centralStatus")
             Text("Red: $connectionState")
+            Text("Si cambia la IP del S21, el central reabre el mismo puerto en la nueva dirección. Actualiza la IP en los clientes o reserva una IP para el S21 en el router.")
             if (ticket == null) {
                 OutlinedTextField(
                     chosenPort, { chosenPort = it.filter(Char::isDigit).take(5) },
                     label = { Text("Puerto del central (1024–65535)") },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    enabled = centralStatus == "Detenido",
                 )
-                OutlinedButton(onClick = {
+                OutlinedButton(enabled = centralStatus == "Detenido", onClick = {
                     scope.launch {
                         runCatching { app.syncSettings.setCentralPort(chosenPort.toInt()) }
                             .onSuccess { message = "Puerto guardado: $chosenPort" }
@@ -115,6 +117,11 @@ fun CentralSyncScreen(app: PreperApp, configuration: SyncConfiguration, members:
                     app.centralRuntime.error.value = null
                     ContextCompat.startForegroundService(context, Intent(context, LanCentralService::class.java))
                 }) { Text("Iniciar central") }
+                if (centralStatus.startsWith("Error")) {
+                    OutlinedButton(onClick = {
+                        context.startService(Intent(context, LanCentralService::class.java))
+                    }) { Text("Reintentar abrir el puerto") }
+                }
             } else {
                 Text("Disponible en IP ${ticket!!.host} · PUERTO ${ticket!!.port}")
                 Text("Para cambiar el puerto: detén el central, guarda el nuevo y vuelve a iniciarlo. En clientes ya vinculados actualiza IP/puerto manualmente.")
@@ -124,6 +131,8 @@ fun CentralSyncScreen(app: PreperApp, configuration: SyncConfiguration, members:
                     runCatching { app.centralRuntime.ticket.value = server?.newTicket() }
                         .onFailure { message = it.message ?: "No se pudo renovar" }
                 }) { Text("Crear nuevo QR") }
+            }
+            if (centralStatus != "Detenido") {
                 OutlinedButton(onClick = {
                     context.startService(Intent(context, LanCentralService::class.java)
                         .setAction(LanCentralService.ACTION_STOP))
@@ -261,6 +270,7 @@ fun ClientSyncScreen(app: PreperApp, configuration: SyncConfiguration, onHome: (
             Text("Central configurado: ${configuration.central?.host}:${configuration.central?.port}")
             Text("Última conexión TLS autenticada: ${lastVerifiedAt?.let { java.util.Date(it) } ?: "ninguna en esta sesión"}")
             Text("Último éxito: ${configuration.lastSuccessAt?.let { java.util.Date(it) } ?: "nunca"}")
+            Text("Si cambió la IP del central, copia la nueva dirección que aparece en el S21; conserva el puerto salvo que lo hayas cambiado allí.")
             OutlinedButton(onClick = { scope.launch { app.syncCoordinator.checkConnection() } }) {
                 Text("Comprobar conexión sin enviar datos")
             }
