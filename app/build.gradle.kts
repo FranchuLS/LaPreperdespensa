@@ -11,11 +11,24 @@ plugins {
 android {
     namespace = "es.lapreperdespensa"
     compileSdk = 35
+    // CI uses one persistent test certificate, never the runner's ephemeral debug keystore.
+    // A local build without these variables keeps Android's normal debug signing.
+    val testStore = providers.environmentVariable("PREPER_TEST_STORE_FILE").orNull
+    signingConfigs {
+        getByName("debug") {
+            if (testStore != null) {
+                storeFile = file(testStore)
+                storePassword = providers.environmentVariable("PREPER_TEST_STORE_PASSWORD").get()
+                keyAlias = "preper-test"
+                keyPassword = providers.environmentVariable("PREPER_TEST_KEY_PASSWORD").get()
+            }
+        }
+    }
     defaultConfig {
         applicationId = "es.lapreperdespensa"
         minSdk = 26
         targetSdk = 35
-        versionCode = 5
+        versionCode = 6
         versionName = "0.4.0-beta"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }

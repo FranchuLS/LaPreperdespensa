@@ -22,10 +22,22 @@ jobs:
           java-version: '17'
       - name: Preparar Gradle
         uses: gradle/actions/setup-gradle@v4
+      - name: Restaurar firma estable de prueba
+        env:
+          TEST_KEYSTORE_BASE64: ${{ secrets.PREPER_TEST_KEYSTORE_BASE64 }}
+        run: |
+          test -n "$TEST_KEYSTORE_BASE64" || { echo "Falta la clave de firma de prueba; no se publicará un APK incompatible"; exit 1; }
+          printf '%s' "$TEST_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/preper-test.keystore"
       - name: Compilar y probar
+        env:
+          PREPER_TEST_STORE_FILE: ${{ runner.temp }}/preper-test.keystore
+          PREPER_TEST_STORE_PASSWORD: ${{ secrets.PREPER_TEST_STORE_PASSWORD }}
+          PREPER_TEST_KEY_PASSWORD: ${{ secrets.PREPER_TEST_KEY_PASSWORD }}
         run: |
           chmod +x gradlew
           ./gradlew :app:assembleDebug :app:testDebugUnitTest --no-daemon
+          CERT=$("$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --print-certs app/build/outputs/apk/debug/app-debug.apk | sed -n 's/^Signer #1 certificate SHA-256 digest: //p')
+          test "$CERT" = "1e36ddfa8a94519f1b97dc9a4a0c6949aa20a7870c9f6aa16c3a357d2b7535f2" || { echo "Firma inesperada: no se publicará un APK incompatible"; exit 1; }
       - name: Publicar APK de prueba
         uses: actions/upload-artifact@v4
         with:
