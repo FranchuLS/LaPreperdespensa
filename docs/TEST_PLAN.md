@@ -32,3 +32,11 @@ Los tests instrumentados de Room requieren móvil/emulador conectado:
 - En el cuarto incremento pasan 30 tests instrumentados API 37, incluyendo migración 4→5, conflicto de código offline, corrección de stock tras la confirmación y protección ante edición local durante una descarga. Compilación y tests unitarios pasan. **No equivale a probar tres móviles ni la recuperación manual del central.**
 - Instalación y apertura del APK: la pantalla inicial de registro apareció sin excepciones AndroidRuntime.
 - Pendiente la prueba de cámara/QR y notificaciones en un teléfono físico.
+
+## Bloqueo de 0.4.0
+
+El usuario probó la sincronización de forma aproximada con mejor resultado, pero exige
+recuperación manual del central **en 0.4.0** y actualización desde beta-11 sin
+desinstalar. Los escenarios de recuperación, identidad histórica, discrepancias,
+secuencias faltantes, instalación con la misma firma y migraciones están detallados
+en `docs/RELEASE_0.4.0.md`; todavía **no constan como superados**.

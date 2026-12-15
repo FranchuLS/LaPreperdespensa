@@ -1,6 +1,6 @@
 # Propuesta para 0.4.0 — sincronización doméstica
 
-> Implementación incremental. La rama ya incluye un servicio LAN, emparejamiento por QR y cliente con sincronización manual/best-effort, **pero todavía no se ha probado entre móviles y la recuperación manual del central no está implementada**. No considerarla 0.4.0 completa.
+> Implementación incremental. La rama ya incluye un servicio LAN, emparejamiento por QR y cliente con sincronización manual/best-effort; el usuario informa de pruebas físicas aproximadas con mejor sincronización. **La recuperación manual del central no está implementada y debe incluirse en 0.4.0**. Criterios de cierre en `docs/RELEASE_0.4.0.md`.
 > La rama incluye los cambios de la 0.3.0, ya probada por el usuario e integrada en `develop` y `main`. La 0.4.0 sigue pendiente de implementación, APK y aprobación antes de integrarla.
 
 ## Confirmado
