@@ -33,10 +33,11 @@ Los tests instrumentados de Room requieren móvil/emulador conectado:
 - Instalación y apertura del APK: la pantalla inicial de registro apareció sin excepciones AndroidRuntime.
 - Pendiente la prueba de cámara/QR y notificaciones en un teléfono físico.
 
-## Bloqueo de 0.4.0
+## Candidato 0.4.0
 
-El usuario probó la sincronización de forma aproximada con mejor resultado, pero exige
-recuperación manual del central **en 0.4.0** y actualización desde beta-11 sin
-desinstalar. Los escenarios de recuperación, identidad histórica, discrepancias,
-secuencias faltantes, instalación con la misma firma y migraciones están detallados
-en `docs/RELEASE_0.4.0.md`; todavía **no constan como superados**.
+El usuario probó la sincronización con mejor resultado y excluyó expresamente la
+recuperación manual del central de 0.4.0. Comprobar la actualización desde beta-11
+**sin desinstalar**, con la misma firma y preservando inventario, historial, PIN
+local, emparejamiento y operaciones pendientes; después probar sincronización de
+ida y vuelta y reconexión. Véase `docs/RELEASE_0.4.0.md`. Esperar confirmación antes
+de integrar.

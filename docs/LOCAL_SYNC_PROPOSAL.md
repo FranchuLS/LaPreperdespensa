@@ -1,7 +1,7 @@
 # Propuesta para 0.4.0 — sincronización doméstica
 
-> Implementación incremental. La rama ya incluye un servicio LAN, emparejamiento por QR y cliente con sincronización manual/best-effort; el usuario informa de pruebas físicas aproximadas con mejor sincronización. **La recuperación manual del central no está implementada y debe incluirse en 0.4.0**. Criterios de cierre en `docs/RELEASE_0.4.0.md`.
-> La rama incluye los cambios de la 0.3.0, ya probada por el usuario e integrada en `develop` y `main`. La 0.4.0 sigue pendiente de implementación, APK y aprobación antes de integrarla.
+> Implementación incremental. La rama incluye servicio LAN, emparejamiento por QR y sincronización manual/best-effort; el usuario informa de pruebas físicas con mejor resultado. **0.4.0 no incluye recuperación guiada del central perdido**: quedó expresamente fuera del alcance al preparar el candidato. Criterios de cierre en `docs/RELEASE_0.4.0.md`.
+> La rama incluye los cambios de la 0.3.0, ya integrada en `develop` y `main`. La 0.4.0 sigue pendiente de APK candidato y aprobación antes de integrarla.
 
 ## Confirmado
 
@@ -89,9 +89,9 @@ Fuentes oficiales: [permiso LAN](https://developer.android.com/privacy-and-secur
 - Pantallas para elegir el rol, iniciar/detener el central (servicio en primer plano), mostrar QR temporal, aprobar un dispositivo y vincularlo a un miembro creado en el central. El cliente escanea el QR, fija el certificado, recibe su identidad y crea su propio PIN local. Puerto LAN inicial 46124, configurable **con el central detenido** (1024–65535). El cliente ya vinculado puede actualizar IP y puerto manualmente sin cambiar la huella TLS.
 - El canal TLS recibe solamente operaciones de dispositivos cuya clave pública fue aprobada y cuya firma responde a un reto nuevo de un solo uso. Límite de tramas de 512 KiB. Subida de operaciones idempotentes, descarga de secuencias y una instantánea del stock del central; no se envían PIN, salt ni hash. El cliente aplica recibos, historial y cantidades en una transacción Room; conserva intentos rechazados en `sync_conflicts` y muestra su estado en historial/inicio. Migración Room 4→5.
 - El central registra sus ediciones locales y caducidades en la secuencia compartida; la cola anterior de operaciones del central se incorpora al arrancar. Intentos de sincronización al abrir, al recuperar conectividad de la app abierta y mediante WorkManager diario, además de botón manual. Android puede aplazar o detener el trabajo/servicio.
-- **Pendiente antes de entregar como «todo lo pedido»:** ensayar el flujo completo real, manejar recuperación manual con elección de cliente primario/contraste de historiales y confirmación de stock en el central, revisar el descubrimiento cuando cambie la IP, completar pruebas de corte/reintento y corregir cualquier fallo del S21. La compilación sola no demuestra esto.
+- **Limitaciones expresas de 0.4.0:** no se recupera un central perdido ni se descubre su nueva IP automáticamente; estas funciones quedan para trabajos posteriores. La app muestra el destino para corregirlo manualmente. Antes de integrar, el usuario probará el APK candidato y confirmará que conserva datos y sincroniza.
 
-El APK de esta rama se identifica como `0.4.0-beta` y permite probar el flujo Central/Cliente con **datos ficticios**, no la recuperación tras perder el central. No hacer merge ni usar datos reales hasta corregir las incidencias detectadas por el usuario y completar la recuperación. El cliente debe empezar sin datos locales previos; no se borran datos de la 0.3.0 para convertirlo en cliente.
+El APK candidato de esta rama se identifica como `0.4.0` y permite probar el flujo Central/Cliente **sin recuperación tras perder el central**. No hacer merge hasta que el usuario apruebe el APK. El cliente debe empezar sin datos locales previos; no se borran datos de la 0.3.0 para convertirlo en cliente. Al actualizar desde beta-11 con la misma firma se conservan los datos.
 
 ## Incidencias de la prueba física (13 diciembre)
 

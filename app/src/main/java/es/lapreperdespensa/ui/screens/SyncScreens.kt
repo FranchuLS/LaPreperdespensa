@@ -93,7 +93,7 @@ fun CentralSyncScreen(app: PreperApp, configuration: SyncConfiguration, members:
         Column(Modifier.verticalScroll(rememberScrollState()).padding(22.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text("El central debe seguir encendido, cargando y conectado a la Wi-Fi.")
-            Text("Versión de prueba: si se pierde el S21, todavía no hay recuperación guiada. No uses inventario real.")
+            Text("Si se pierde o desinstala el central, no hay recuperación guiada. Los cambios que solo estuvieran en él podrían perderse.")
             Text("Puerto configurado: ${configuration.centralPort}. Solo está abierto cuando el estado indica «Escuchando».")
             Text("Estado del central: $centralStatus")
             Text("Red: $connectionState")
@@ -278,7 +278,7 @@ fun ClientSyncScreen(app: PreperApp, configuration: SyncConfiguration, onHome: (
                 Text("Sincronizar ahora")
             }
             Text("Fuera de casa puedes editar sin conexión; los cambios se enviarán al regresar a la Wi-Fi.")
-            Text("Versión de prueba: la recuperación guiada de un central perdido aún no está disponible.")
+            Text("Si se pierde el central, todavía no hay recuperación guiada. Conserva los datos de este móvil.")
             OutlinedTextField(address, { address = it }, label = { Text("IP privada del central") })
             OutlinedTextField(portInput, { portInput = it.filter(Char::isDigit).take(5) },
                 label = { Text("Puerto del central") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
