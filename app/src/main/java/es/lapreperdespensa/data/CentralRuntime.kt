@@ -7,6 +7,7 @@ class CentralRuntime {
     val ticket = MutableStateFlow<PairingTicket?>(null)
     val error = MutableStateFlow<String?>(null)
     val status = MutableStateFlow("Detenido")
+    val discoveryStatus = MutableStateFlow("Descubrimiento detenido")
     var server: LanCentralServer? = null
         private set
 

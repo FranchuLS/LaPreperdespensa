@@ -86,7 +86,9 @@ class LanClient(private val credentials: DeviceCredentials, private val network:
 
     suspend fun probe(host: String, port: Int, fingerprint: String, memberId: String): Unit =
         withContext(Dispatchers.IO) {
-            connect(host, port, fingerprint) { input, output -> authenticate(input, output, memberId) }
+            connect(host, port, fingerprint, connectTimeoutMs = 2_500, readTimeoutMs = 4_000) {
+                input, output -> authenticate(input, output, memberId)
+            }
         }
 
     private fun authenticate(input: DataInputStream, output: DataOutputStream, memberId: String) {
@@ -105,14 +107,16 @@ class LanClient(private val credentials: DeviceCredentials, private val network:
 
     private fun <T> connect(
         host: String, port: Int, fingerprint: String,
+        connectTimeoutMs: Int = 5_000,
+        readTimeoutMs: Int = 135_000,
         action: (DataInputStream, DataOutputStream) -> T,
     ): T = network.socketFactory.createSocket().use { raw ->
-        raw.connect(InetSocketAddress(host, port), 5_000)
+        raw.connect(InetSocketAddress(host, port), connectTimeoutMs)
         (credentials.pinnedClientTlsContext(fingerprint).socketFactory
             .createSocket(raw, host, port, true) as SSLSocket).use { socket ->
             socket.soTimeout = 10_000
             socket.startHandshake()
-            socket.soTimeout = 135_000 // Pairing waits for explicit approval on the central.
+            socket.soTimeout = readTimeoutMs // Pairing waits for explicit approval on the central.
             action(DataInputStream(socket.inputStream), DataOutputStream(socket.outputStream))
         }
     }
