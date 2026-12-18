@@ -99,7 +99,7 @@ fun AuthScreen(session: SessionStore, members: List<Member>) {
         }
         Spacer(Modifier.height(20.dp))
         Text(
-            "Tu información se guarda en este móvil. La conexión con el servidor doméstico llegará en la siguiente fase.",
+            "Tu PIN se guarda en este móvil. Abre Sincronización para ver el estado de tu hogar.",
             style = MaterialTheme.typography.bodyMedium, color = Muted,
         )
         Spacer(Modifier.height(40.dp))

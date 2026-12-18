@@ -29,6 +29,7 @@ import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.Inventory2
 import androidx.compose.material.icons.rounded.RemoveCircleOutline
 import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.rounded.Sync
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
@@ -61,11 +62,15 @@ import es.lapreperdespensa.ui.theme.Terracotta
 import java.time.LocalDate
 
 @Composable
-fun HomeScreen(repository: InventoryRepository, name: String, onNavigate: (String) -> Unit, onLogout: () -> Unit) {
+fun HomeScreen(repository: InventoryRepository, name: String, role: String, onNavigate: (String) -> Unit, onLogout: () -> Unit) {
     val countFlow = remember(repository) { repository.count("", "", null) }
     val count by countFlow.collectAsStateWithLifecycle(initialValue = 0)
     val alertsFlow = remember(repository) { repository.alerts(LocalDate.now()) }
     val alerts by alertsFlow.collectAsStateWithLifecycle(initialValue = emptyList())
+    val pending by remember(repository) { repository.pendingSyncOperationsFlow() }
+        .collectAsStateWithLifecycle(initialValue = emptyList())
+    val conflicts by remember(repository) { repository.conflicts() }
+        .collectAsStateWithLifecycle(initialValue = emptyList())
     Column(
         Modifier.fillMaxSize().background(Cream).safeDrawingPadding()
             .verticalScroll(rememberScrollState()).padding(horizontal = 22.dp),
@@ -78,7 +83,7 @@ fun HomeScreen(repository: InventoryRepository, name: String, onNavigate: (Strin
                 Text("LA PREPERDESPENSA", style = MaterialTheme.typography.labelSmall, color = Forest)
                 Text("Tu inventario de casa", style = MaterialTheme.typography.bodyMedium, color = Muted)
             }
-            LabelPill("LOCAL", color = Moss)
+            LabelPill(if (role == "central") "CENTRAL" else "CLIENTE", color = Moss)
         }
         Box(
             Modifier.fillMaxWidth().height(205.dp).background(
@@ -119,11 +124,18 @@ fun HomeScreen(repository: InventoryRepository, name: String, onNavigate: (Strin
         Spacer(Modifier.height(27.dp))
         SectionHeading("Tu espacio", "Actividad y miembros del hogar.")
         Spacer(Modifier.height(12.dp))
+        if (role == "client") {
+            Text("${pending.size} cambios pendientes · ${conflicts.size} conflictos. La cantidad local puede variar hasta sincronizar.",
+                color = if (conflicts.isEmpty()) Forest else Terracotta)
+            Spacer(Modifier.height(9.dp))
+        }
         UtilityRow("Alertas · ${alerts.size} lotes", Icons.Rounded.NotificationsActive) { onNavigate("alerts") }
         Spacer(Modifier.height(9.dp))
         UtilityRow("Historial de movimientos", Icons.Rounded.History) { onNavigate("history") }
         Spacer(Modifier.height(9.dp))
         UtilityRow("Miembros de casa", Icons.Rounded.Group) { onNavigate("members") }
+        Spacer(Modifier.height(9.dp))
+        UtilityRow("Sincronización doméstica", Icons.Rounded.Sync) { onNavigate("sync") }
         Spacer(Modifier.height(9.dp))
         UtilityRow("Cerrar sesión", Icons.AutoMirrored.Rounded.Logout, accent = true, onClick = onLogout)
         Spacer(Modifier.height(28.dp))
