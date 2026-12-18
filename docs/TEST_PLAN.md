@@ -39,5 +39,5 @@ El usuario probó la sincronización con mejor resultado y excluyó expresamente
 recuperación manual del central de 0.4.0. Comprobar la actualización desde beta-11
 **sin desinstalar**, con la misma firma y preservando inventario, historial, PIN
 local, emparejamiento y operaciones pendientes; después probar sincronización de
-ida y vuelta y reconexión. Véase `docs/RELEASE_0.4.0.md`. Esperar confirmación antes
-de integrar.
+ida y vuelta y reconexión. Véase `docs/RELEASE_0.4.0.md`. El usuario aprobó
+el APK candidato de Actions (run 49637455089) para integrarlo en `main`.

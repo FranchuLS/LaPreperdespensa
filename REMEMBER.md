@@ -1,6 +1,6 @@
 # Memoria del proyecto
 
-Actualizado: 2026-12-15.
+Actualizado: 2026-12-18.
 
 ## Confirmado por el usuario
 - Nombre: **La preperdespensa**; proyecto en esta carpeta.
@@ -38,6 +38,7 @@ Actualizado: 2026-12-15.
 - El usuario informa que cada APK de Actions exige desinstalar por «conflicto con un paquete». Confirmado con `apksigner`: beta-9 y beta-10 tienen firmas debug diferentes. CI pasará a firmar con una clave fija de prueba guardada en GitHub Secrets y respaldada fuera del repo. **Una actualización desde las betas anteriores no es posible sin su clave privada**; no pedir desinstalación si hay datos valiosos: desinstalar también elimina identidad TLS/AndroidKeyStore y emparejamiento. Acordar cómo preservar datos antes de esa única transición; futuras betas con la firma fija deberían actualizarse sin desinstalar.
 - Decisión de cierre corregida por el usuario: beta-11 está instalada y se deben conservar datos y emparejamiento. **0.4.0 incluye solo la sincronización LAN ya probada; no meter recuperación de un central/cliente perdido** (queda para trabajo posterior, posiblemente 0.4.1). Retirar la pieza experimental de comparación de historiales de esta entrega. Preparar APK candidato `0.4.0` en Actions con misma firma y `versionCode` mayor; PR #6 sigue en borrador y con conflicto respecto de `develop`, sin merge hasta aprobación del usuario. Ver `docs/RELEASE_0.4.0.md`.
 - Entrega de pruebas: **siempre dar al usuario el enlace directo a la ejecución y al artefacto APK de GitHub Actions**; su conexión PC–móvil por cable no funciona. No sustituirlo por instrucciones ADB ni solo por un APK local. Identificar con claridad las betas sin recuperación y esperar confirmación antes de cualquier merge.
+- El usuario aprobó el APK candidato 0.4.0 de Actions (run 49637455089) y pidió integrarlo en `main` el 18 de diciembre. Resolver el conflicto histórico con `develop`, comprobar compilación/pruebas y promover en orden `develop` → `main`, sin añadir recuperación a 0.4.0.
 
 ## Comandos
 - Java 17+ (JBR de Android Studio), SDK Android instalado, Gradle wrapper.

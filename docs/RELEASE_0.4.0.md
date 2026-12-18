@@ -27,8 +27,8 @@ el central muestra su IP y los clientes pueden modificar el destino manualmente.
 2. Entregar el enlace de Actions. Instalar encima de beta-11 en central y clientes,
    sin desinstalar: comprobar que se conservan inventario, historial, PIN local,
    emparejamiento y operaciones pendientes.
-3. Confirmar con el usuario una sincronización de ida y vuelta y una reconexión,
-   y que acepta la limitación explícita de recuperación/IP manual. Si algo falla,
-   corregirlo y publicar otro APK candidato antes de integrar.
-4. La PR #6 sigue en borrador y en conflicto con `develop`. **No resolverla para
-   fusionar ni hacer merge antes de que el usuario apruebe el APK candidato.**
+3. El usuario aprobó el APK candidato de Actions [run 49637455089](https://github.com/FranchuLS/LaPreperdespensa/actions/runs/49637455089)
+   y autorizó su integración en `main` el 18 de diciembre.
+4. Resolver la diferencia histórica entre la PR #6 y `develop`, repetir las
+   pruebas, integrar primero en `develop` y después en `main`. Mantener la
+   limitación explícita de recuperación/IP manual.
