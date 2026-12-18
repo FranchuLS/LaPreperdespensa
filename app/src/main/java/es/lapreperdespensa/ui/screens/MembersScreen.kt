@@ -21,6 +21,7 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import es.lapreperdespensa.data.Member
 import es.lapreperdespensa.data.SessionStore
+import es.lapreperdespensa.data.SyncSettings
 import es.lapreperdespensa.ui.components.FieldShape
 import es.lapreperdespensa.ui.components.LabelPill
 import es.lapreperdespensa.ui.components.MainAction
@@ -31,7 +32,7 @@ import es.lapreperdespensa.ui.theme.Muted
 import kotlinx.coroutines.launch
 
 @Composable
-fun MembersScreen(session: SessionStore, members: List<Member>, onHome: () -> Unit) {
+fun MembersScreen(session: SessionStore, settings: SyncSettings, members: List<Member>, isCentral: Boolean, onHome: () -> Unit) {
     var name by remember { mutableStateOf("") }
     var pin by remember { mutableStateOf("") }
     var message by remember { mutableStateOf("") }
@@ -48,21 +49,17 @@ fun MembersScreen(session: SessionStore, members: List<Member>, onHome: () -> Un
                     members.forEach { Text("•  ${it.name}", style = MaterialTheme.typography.titleMedium) }
                 }
             }
-            SoftPanel(Modifier.fillMaxWidth()) {
+            if (isCentral) SoftPanel(Modifier.fillMaxWidth()) {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Text("Añadir miembro", style = MaterialTheme.typography.titleLarge)
-                    Text("El PIN se guarda solo en este móvil.", style = MaterialTheme.typography.bodyMedium, color = Muted)
+                    Text("El PIN lo elige cada miembro en su propio móvil, después de emparejarlo.", style = MaterialTheme.typography.bodyMedium, color = Muted)
                     OutlinedTextField(name, { name = it }, label = { Text("Nombre") },
                         shape = FieldShape, modifier = Modifier.fillMaxWidth())
-                    OutlinedTextField(pin, { pin = it.filter(Char::isDigit).take(8) },
-                        label = { Text("PIN de 4–8 cifras") },
-                        visualTransformation = PasswordVisualTransformation(), shape = FieldShape,
-                        modifier = Modifier.fillMaxWidth())
-                    MainAction("Añadir miembro", enabled = name.trim().length >= 2 && pin.length in 4..8, onClick = {
+                    MainAction("Añadir miembro", enabled = name.trim().length >= 2, onClick = {
                         scope.launch {
                             try {
-                                session.register(name, pin, loginAfter = false)
-                                name = ""; pin = ""; message = "Miembro creado"
+                                session.registerRemoteMember(name, settings)
+                                name = ""; message = "Identidad creada; ya puedes emparejar su móvil"
                             } catch (e: Exception) { message = e.message ?: "No se pudo crear" }
                         }
                     })

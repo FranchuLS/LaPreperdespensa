@@ -51,6 +51,61 @@ data class InventoryEvent(
     val snapshot: String,
 )
 
+// Pending local intent. This is not a network request until a central has been paired.
+// In particular, it never contains Member.salt or Member.pinHash.
+@Entity(tableName = "sync_outbox", indices = [Index("occurredAt")])
+data class SyncOperation(
+    @PrimaryKey val id: String,
+    val protocolVersion: Int,
+    val productId: String,
+    val batchId: String?,
+    val actorId: String,
+    val actorName: String,
+    val action: String,
+    val delta: Int,
+    val occurredAt: Long,
+    val productName: String,
+    val description: String,
+    val type: String,
+    val reserve: Boolean,
+    val barcode: String?,
+    val expiresOn: String?,
+    val deletedAt: Long?,
+)
+
+// Only accepted operations appear in the shared sequence. Rejected operation IDs
+// have a separate, durable receipt, so retries cannot change their outcome.
+@Entity(tableName = "sync_log", indices = [Index(value = ["operationId"], unique = true)])
+data class SyncLogEntry(
+    @PrimaryKey(autoGenerate = true) val sequence: Long = 0,
+    val operationId: String,
+    val payload: String,
+)
+
+@Entity(tableName = "sync_rejections")
+data class SyncRejection(
+    @PrimaryKey val operationId: String,
+    val payload: String,
+    val reason: String,
+)
+
+/** Public device key is approved at the central; PIN and salt never leave their phone. */
+@Entity(tableName = "authorized_devices", indices = [Index("memberId")])
+data class AuthorizedDevice(
+    @PrimaryKey val keyId: String,
+    val publicKey: String,
+    val memberId: String,
+    val lastSeenAt: Long?,
+    val revokedAt: Long?,
+)
+
+@Entity(tableName = "sync_conflicts")
+data class SyncConflict(
+    @PrimaryKey val operationId: String,
+    val payload: String,
+    val reason: String,
+)
+
 data class ProductWithQuantity(
     val id: String,
     val name: String,
@@ -87,6 +142,9 @@ interface InventoryDao {
 
     @Query("SELECT * FROM members WHERE name = :name LIMIT 1")
     suspend fun memberByName(name: String): Member?
+
+    @Query("SELECT * FROM members WHERE id = :id LIMIT 1")
+    suspend fun memberById(id: String): Member?
 
     @Insert(onConflict = OnConflictStrategy.ABORT)
     suspend fun insertMember(member: Member)
@@ -126,6 +184,81 @@ interface InventoryDao {
     suspend fun softDelete(id: String, timestamp: Long): Int
     @Insert suspend fun insertEvent(event: InventoryEvent)
 
+    @Query("SELECT * FROM events WHERE id = :id LIMIT 1")
+    suspend fun eventById(id: String): InventoryEvent?
+
+    @Insert(onConflict = OnConflictStrategy.ABORT)
+    suspend fun insertSyncOperation(operation: SyncOperation)
+
+    @Query("SELECT * FROM sync_outbox ORDER BY occurredAt, id")
+    suspend fun pendingSyncOperations(): List<SyncOperation>
+
+    @Query("SELECT * FROM sync_outbox ORDER BY occurredAt, id")
+    fun pendingSyncOperationsFlow(): Flow<List<SyncOperation>>
+
+    @Query("DELETE FROM sync_outbox WHERE id = :id")
+    suspend fun removePending(id: String)
+
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insertConflict(conflict: SyncConflict)
+
+    @Query("SELECT * FROM sync_conflicts ORDER BY operationId")
+    fun conflicts(): Flow<List<SyncConflict>>
+
+    @Query("SELECT * FROM products")
+    suspend fun allProducts(): List<Product>
+
+    @Query("SELECT * FROM batches")
+    suspend fun allBatches(): List<Batch>
+
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insertProductIfAbsent(product: Product): Long
+
+    @Query("UPDATE products SET name = :name, description = :description, type = :type, reserve = :reserve, barcode = :barcode, deletedAt = :deletedAt WHERE id = :id")
+    suspend fun updateProduct(id: String, name: String, description: String, type: String, reserve: Boolean, barcode: String?, deletedAt: Long?)
+
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insertBatchIfAbsent(batch: Batch): Long
+
+    @Query("UPDATE batches SET productId = :productId, quantity = :quantity, expiresOn = :expiresOn WHERE id = :id")
+    suspend fun updateBatch(id: String, productId: String, quantity: Int, expiresOn: String?)
+
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insertEventIfAbsent(event: InventoryEvent): Long
+
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun importAccepted(entry: SyncLogEntry): Long
+
+    @Query("SELECT * FROM sync_log WHERE operationId = :id LIMIT 1")
+    suspend fun acceptedOperation(id: String): SyncLogEntry?
+
+    @Query("SELECT * FROM sync_rejections WHERE operationId = :id LIMIT 1")
+    suspend fun rejectedOperation(id: String): SyncRejection?
+
+    @Insert(onConflict = OnConflictStrategy.ABORT)
+    suspend fun insertAccepted(entry: SyncLogEntry): Long
+
+    @Insert(onConflict = OnConflictStrategy.ABORT)
+    suspend fun insertRejected(entry: SyncRejection)
+
+    @Query("SELECT * FROM sync_log WHERE sequence > :cursor ORDER BY sequence LIMIT :limit")
+    suspend fun acceptedSince(cursor: Long, limit: Int): List<SyncLogEntry>
+
+    @Query("SELECT * FROM authorized_devices WHERE keyId = :keyId LIMIT 1")
+    suspend fun authorizedDevice(keyId: String): AuthorizedDevice?
+
+    @Insert(onConflict = OnConflictStrategy.ABORT)
+    suspend fun insertAuthorizedDevice(device: AuthorizedDevice)
+
+    @Query("UPDATE authorized_devices SET lastSeenAt = :at WHERE keyId = :keyId AND revokedAt IS NULL")
+    suspend fun updateLastSeen(keyId: String, at: Long): Int
+
+    @Query("UPDATE authorized_devices SET revokedAt = :at WHERE keyId = :keyId AND revokedAt IS NULL")
+    suspend fun revokeDevice(keyId: String, at: Long): Int
+
+    @Query("SELECT * FROM authorized_devices ORDER BY keyId")
+    suspend fun authorizedDevices(): List<AuthorizedDevice>
+
     @Query("SELECT * FROM events WHERE occurredAt >= :since ORDER BY occurredAt DESC, id DESC LIMIT :limit OFFSET :offset")
     fun events(since: Long, limit: Int, offset: Int): Flow<List<InventoryEvent>>
 
@@ -145,7 +278,13 @@ interface InventoryDao {
     suspend fun overdueBatches(today: String): List<ExpiringBatch>
 }
 
-@Database(entities = [Member::class, Product::class, Batch::class, InventoryEvent::class], version = 1, exportSchema = true)
+@Database(
+    entities = [Member::class, Product::class, Batch::class, InventoryEvent::class,
+        SyncOperation::class, SyncLogEntry::class, SyncRejection::class, AuthorizedDevice::class,
+        SyncConflict::class],
+    version = 5,
+    exportSchema = true,
+)
 abstract class InventoryDatabase : RoomDatabase() {
     abstract fun inventoryDao(): InventoryDao
 }

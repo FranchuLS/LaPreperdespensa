@@ -44,6 +44,12 @@ fun HistoryContent(repository: InventoryRepository) {
     var page by remember { mutableIntStateOf(0) }
     val flow = remember(page) { repository.events(page) }
     val events by flow.collectAsStateWithLifecycle(initialValue = emptyList())
+    val pending by remember(repository) { repository.pendingSyncOperationsFlow() }
+        .collectAsStateWithLifecycle(initialValue = emptyList())
+    val conflicts by remember(repository) { repository.conflicts() }
+        .collectAsStateWithLifecycle(initialValue = emptyList())
+    val pendingIds = pending.map { it.id }.toSet()
+    val conflictsById = conflicts.associateBy { it.operationId }
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         SectionHeading("Cada cambio cuenta", "Movimientos de los últimos dos meses.")
         Text("Los eventos anteriores se conservan para auditoría, pero no se muestran aquí.",
@@ -60,6 +66,13 @@ fun HistoryContent(repository: InventoryRepository) {
                         "EXPIRE" -> "CADUCADO"
                         else -> "ELIMINADO"
                     })
+                    if (event.id in pendingIds) {
+                        Text("PENDIENTE DE CONFIRMACIÓN DEL CENTRAL", color = MaterialTheme.colorScheme.primary)
+                    }
+                    conflictsById[event.id]?.let {
+                        Text("CONFLICTO · ${it.reason}. Este movimiento no se aplicó en el central.",
+                            color = MaterialTheme.colorScheme.error)
+                    }
                     Text(event.snapshot.substringBefore(" · "), style = MaterialTheme.typography.titleMedium)
                     Text(event.snapshot.substringAfter(" · ", ""), style = MaterialTheme.typography.bodyMedium, color = Muted)
                     Text("${if (event.delta > 0) "+" else ""}${event.delta} uds. · ${event.actorName}",
