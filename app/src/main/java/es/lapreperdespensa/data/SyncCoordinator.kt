@@ -1,9 +1,11 @@
 package es.lapreperdespensa.data
 
 import android.content.Context
+import java.io.IOException
 import java.net.ConnectException
 import java.net.SocketTimeoutException
 import javax.net.ssl.SSLHandshakeException
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.sync.Mutex
@@ -36,8 +38,18 @@ class SyncCoordinator(
             status.value = "Conexión TLS y usuario verificados en ${central.host}:${central.port}; no se enviaron datos"
             true
         } catch (e: Exception) {
-            status.value = failure(central, e)
-            false
+            if (e is CancellationException) throw e
+            val relocated = if (e is IOException) findAuthenticated(wifi, central) else null
+            if (relocated != null) {
+                lastVerifiedAt.value = System.currentTimeMillis()
+                status.value = "Central encontrado y autenticado en ${relocated.host}:${relocated.port}; no se enviaron datos"
+                true
+            } else {
+                status.value = failure(central, e) +
+                    if (e is IOException) "; búsqueda Wi-Fi sin central autorizado. Puedes introducir la IP manualmente."
+                    else ""
+                false
+            }
         }
     }
 
@@ -53,24 +65,66 @@ class SyncCoordinator(
             return@withLock false
         }
         status.value = "Sincronizando…"
+        var discoveryFailed = false
         try {
-            val response = LanClient(DeviceCredentials(), wifi).sync(
-                central.host, central.port, central.fingerprint, central.memberId,
-                repository.pendingSyncOperations(), config.cursor,
-            )
+            val client = LanClient(DeviceCredentials(), wifi)
+            val pending = repository.pendingSyncOperations()
+            var destination = central
+            val response = try {
+                client.sync(central.host, central.port, central.fingerprint, central.memberId,
+                    pending, config.cursor)
+            } catch (e: Exception) {
+                if (e is CancellationException) throw e
+                val relocated = if (e is IOException) findAuthenticated(wifi, central) else null
+                if (e is IOException && relocated == null) discoveryFailed = true
+                if (relocated == null) throw e
+                destination = relocated
+                client.sync(relocated.host, relocated.port, relocated.fingerprint, relocated.memberId,
+                    pending, config.cursor)
+            }
             repository.applySyncResponse(response)
             settings.recordCursor(response.cursor)
             lastVerifiedAt.value = System.currentTimeMillis()
             status.value = if (response.receipts.any { it.conflict != null }) {
-                "Conectado a ${central.host}:${central.port}: ${response.receipts.size} enviados, " +
+                "Conectado a ${destination.host}:${destination.port}: ${response.receipts.size} enviados, " +
                     "${response.entries.size} recibidos; revisa los conflictos"
-            } else "Conectado a ${central.host}:${central.port}: " +
+            } else "Conectado a ${destination.host}:${destination.port}: " +
                 "${response.receipts.size} enviados, ${response.entries.size} recibidos"
             true
         } catch (e: Exception) {
-            status.value = failure(central, e)
+            if (e is CancellationException) throw e
+            status.value = failure(central, e) +
+                if (discoveryFailed) "; búsqueda Wi-Fi sin central autorizado. Revisa la IP manualmente." else ""
             false
         }
+    }
+
+    private suspend fun findAuthenticated(wifi: android.net.Network, central: PairedCentral): PairedCentral? {
+        status.value = "Buscando el central autorizado en esta Wi-Fi…"
+        val candidates = try {
+            LanDiscovery.find(context, wifi, central.fingerprint)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            emptyList()
+        }
+        val client = LanClient(DeviceCredentials(), wifi)
+        for (endpoint in candidates.take(4)) {
+            val authenticated = try {
+                client.probe(endpoint.host, endpoint.port, central.fingerprint, central.memberId)
+                true
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                // An mDNS announcement is untrusted. Never save an unauthenticated address.
+                false
+            }
+            if (!authenticated) continue
+            // Preserve TLS identity, member, cursor, local inventory and PIN.
+            settings.updateEndpoint(endpoint.host, endpoint.port)
+            return central.copy(host = endpoint.host, port = endpoint.port)
+        }
+        return null
     }
 
     private fun failure(central: PairedCentral, error: Exception): String =

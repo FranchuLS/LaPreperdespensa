@@ -26,16 +26,29 @@ El splash usa una copia local del GIF proporcionado por el usuario en `app/src/m
 
 La interfaz usa la paleta «Despensa cálida»: crema, verde bosque y acentos terracota.
 
-## Abrir y compilar
+## Abrir y firmar
 
-Abrir la carpeta raíz en Android Studio, instalar Android SDK 35 y JDK 17+; `.\gradlew.bat :app:assembleDebug`.
-APK: `app/build/outputs/apk/debug/app-debug.apk`. Permisos de cámara y notificaciones se piden cuando se usan.
+Abrir la carpeta raíz en Android Studio con Android SDK 35 y JDK 17+. Los APK
+de prueba se generan y entregan **solo mediante GitHub Actions**. No generar
+ni instalar APK locales como procedimiento habitual.
+
+Si excepcionalmente se compila localmente, proporcionar
+`PREPER_TEST_STORE_FILE`, `PREPER_TEST_STORE_PASSWORD` y
+`PREPER_TEST_KEY_PASSWORD` desde un gestor seguro, fuera del repositorio.
+Gradle comprueba la huella del certificado estable **antes de compilar** y
+falla si faltan las credenciales o la clave no coincide; no usa la firma
+debug automática del ordenador. Nunca subir el keystore ni sus contraseñas a
+Git. La clave actual es para pruebas; una firma de producción requiere
+una decisión y custodia separadas. Permisos de cámara y notificaciones se piden cuando se usan.
 
 ## Probar antes de integrar
 
 Cada pull request hacia `develop` o `main` compila y ejecuta las pruebas unitarias, y publica un **APK debug** en la pestaña **Actions** de la PR (artefacto `LaPreperdespensa-PR-<número>-debug`). Abre la ejecución correcta, descarga y descomprime el artefacto, e instala `app-debug.apk` en tu Android. El enlace caduca a los 30 días. No se integra una PR hasta entregar su APK y recibir confirmación tras probarlo.
 
-Es una compilación de prueba, no una versión de producción. El APK generado en GitHub puede estar firmado con una clave debug diferente de la de otro ordenador o ejecución; si Android rechaza la actualización, desinstalar la versión anterior borrará **los datos locales** de esa instalación. Conserva los datos si te importan y avisa antes de desinstalar.
+Es una compilación de prueba, no una versión de producción. Desde beta-11,
+Actions comprueba siempre la misma firma para permitir actualizaciones sin
+desinstalar. Los APK anteriores con otra firma **no pueden actualizarse
+directamente**: no desinstales una app con datos que quieras conservar.
 
 ## Documentación
 

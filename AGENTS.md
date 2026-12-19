@@ -14,7 +14,7 @@ Proyecto Android nativo de una actividad, Kotlin/Compose, Gradle Kotlin DSL.
 - Sin migraciones destructivas. Exporta y conserva los esquemas Room en `app/schemas/`; escribe y prueba migraciones al cambiar el esquema.
 - Al restar usa primero el lote con caducidad más próxima; nunca dejes cantidades negativas.
 - Usa `collectAsStateWithLifecycle`, funciones suspendidas fuera del hilo UI y pruebas de reglas de datos antes de entregar.
-- Mantén Gradle wrapper, dependencias fijadas y documentación coherentes. Ejecuta `gradlew.bat :app:assembleDebug :app:testDebugUnitTest` cuando sea posible.
+- Mantén Gradle wrapper, dependencias fijadas y documentación coherentes. No generes APK locales por defecto; usa GitHub Actions. Ejecuta `gradlew.bat :app:assembleDebug :app:testDebugUnitTest` solo si están configuradas las credenciales de la firma estable; sin ellas, el build debe fallar y no usar otra firma.
 
 ## Referencias oficiales
 - https://github.com/android/skills (habilidades oficiales Android para agentes)

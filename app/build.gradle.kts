@@ -1,4 +1,6 @@
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+import java.security.KeyStore
+import java.security.MessageDigest
 
 plugins {
     id("com.android.application")
@@ -11,25 +13,39 @@ plugins {
 android {
     namespace = "es.lapreperdespensa"
     compileSdk = 35
-    // CI uses one persistent test certificate, never the runner's ephemeral debug keystore.
-    // A local build without these variables keeps Android's normal debug signing.
+    // Fail closed: never produce an APK with Android's per-machine default debug key.
+    // The same protected key is supplied through environment variables in CI and locally.
     val testStore = providers.environmentVariable("PREPER_TEST_STORE_FILE").orNull
+        ?: error("Falta PREPER_TEST_STORE_FILE: no se generará un APK con otra firma")
+    val storePasswordValue = providers.environmentVariable("PREPER_TEST_STORE_PASSWORD").orNull
+        ?: error("Falta PREPER_TEST_STORE_PASSWORD: no se generará un APK con otra firma")
+    val keyPasswordValue = providers.environmentVariable("PREPER_TEST_KEY_PASSWORD").orNull
+        ?: error("Falta PREPER_TEST_KEY_PASSWORD: no se generará un APK con otra firma")
+    val testStoreFile = file(testStore)
+    require(testStoreFile.isFile) { "No existe la clave de firma: $testStoreFile" }
+    val expectedCertificate = "1e36ddfa8a94519f1b97dc9a4a0c6949aa20a7870c9f6aa16c3a357d2b7535f2"
+    val certificate = KeyStore.getInstance(testStoreFile, storePasswordValue.toCharArray())
+        .getCertificate("preper-test")
+        ?: error("Falta el alias preper-test en la clave de firma")
+    val actualCertificate = MessageDigest.getInstance("SHA-256").digest(certificate.encoded)
+        .joinToString("") { (it.toInt() and 0xff).toString(16).padStart(2, '0') }
+    require(actualCertificate == expectedCertificate) {
+        "La clave no coincide con la firma estable de la app; no se generará un APK incompatible"
+    }
     signingConfigs {
         getByName("debug") {
-            if (testStore != null) {
-                storeFile = file(testStore)
-                storePassword = providers.environmentVariable("PREPER_TEST_STORE_PASSWORD").get()
-                keyAlias = "preper-test"
-                keyPassword = providers.environmentVariable("PREPER_TEST_KEY_PASSWORD").get()
-            }
+            storeFile = testStoreFile
+            storePassword = storePasswordValue
+            keyAlias = "preper-test"
+            keyPassword = keyPasswordValue
         }
     }
     defaultConfig {
         applicationId = "es.lapreperdespensa"
         minSdk = 26
         targetSdk = 35
-        versionCode = 7
-        versionName = "0.4.0"
+        versionCode = 8
+        versionName = "0.5.0-beta"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
     buildFeatures { compose = true }
