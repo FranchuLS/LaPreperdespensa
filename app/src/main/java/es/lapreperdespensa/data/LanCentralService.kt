@@ -22,6 +22,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
@@ -36,6 +37,9 @@ class LanCentralService : Service() {
     private val app get() = application as PreperApp
     private val connectivity get() = getSystemService(ConnectivityManager::class.java)
     private val notifications get() = getSystemService(NotificationManager::class.java)
+    private val advertiser by lazy {
+        LanAdvertiser(this) { app.centralRuntime.discoveryStatus.value = it }
+    }
 
     private val wifiCallback = object : ConnectivityManager.NetworkCallback() {
         override fun onAvailable(network: Network) = refresh()
@@ -126,6 +130,7 @@ class LanCentralService : Service() {
                     app.centralRuntime.error.value = null
                     app.centralRuntime.setActive(central, ticket)
                     notifications.notify(23, notification("Escuchando en $host:$port"))
+                    advertiser.start(network, ticket)
                 } catch (e: Exception) {
                     central.stop()
                     app.centralRuntime.error.value =
@@ -140,6 +145,7 @@ class LanCentralService : Service() {
     }
 
     private fun closeListener() {
+        advertiser.stop()
         starting?.stop()
         app.centralRuntime.server?.stop()
         app.centralRuntime.setActive(null, null)
@@ -158,8 +164,8 @@ class LanCentralService : Service() {
     override fun onDestroy() {
         running = false
         if (observingWifi) connectivity.unregisterNetworkCallback(wifiCallback)
-        closeListener()
         scope.cancel()
+        runBlocking { binding.withLock { closeListener() } }
         super.onDestroy()
     }
 

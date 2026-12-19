@@ -2,7 +2,10 @@
 
 ## Automatizado
 
-`.\gradlew.bat :app:assembleDebug :app:testDebugUnitTest :app:compileDebugAndroidTestKotlin`
+Los APK de prueba se generan en GitHub Actions, no localmente. Solo si se
+dispone de la clave estable y las tres variables `PREPER_TEST_STORE_*`,
+ejecutar `.\gradlew.bat :app:assembleDebug :app:testDebugUnitTest :app:compileDebugAndroidTestKotlin`;
+sin esas credenciales Gradle falla antes de producir un APK.
 
 Los tests instrumentados de Room requieren móvil/emulador conectado:
 `.\gradlew.bat :app:connectedDebugAndroidTest`.

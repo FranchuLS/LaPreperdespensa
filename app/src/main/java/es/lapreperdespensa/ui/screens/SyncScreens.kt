@@ -76,6 +76,7 @@ fun CentralSyncScreen(app: PreperApp, configuration: SyncConfiguration, members:
     val ticket by app.centralRuntime.ticket.collectAsStateWithLifecycle()
     val failure by app.centralRuntime.error.collectAsStateWithLifecycle()
     val centralStatus by app.centralRuntime.status.collectAsStateWithLifecycle()
+    val discoveryStatus by app.centralRuntime.discoveryStatus.collectAsStateWithLifecycle()
     val server = app.centralRuntime.server
     val candidate by remember(server) {
         server?.pairingCandidate ?: kotlinx.coroutines.flow.MutableStateFlow(null)
@@ -96,8 +97,9 @@ fun CentralSyncScreen(app: PreperApp, configuration: SyncConfiguration, members:
             Text("Si se pierde o desinstala el central, no hay recuperación guiada. Los cambios que solo estuvieran en él podrían perderse.")
             Text("Puerto configurado: ${configuration.centralPort}. Solo está abierto cuando el estado indica «Escuchando».")
             Text("Estado del central: $centralStatus")
+            Text("Búsqueda automática: $discoveryStatus")
             Text("Red: $connectionState")
-            Text("Si cambia la IP del S21, el central reabre el mismo puerto en la nueva dirección. Actualiza la IP en los clientes o reserva una IP para el S21 en el router.")
+            Text("Si cambia la IP del S21, el central reabre el mismo puerto y se anuncia de nuevo. Si la red bloquea el descubrimiento, actualiza la IP en los clientes.")
             if (ticket == null) {
                 OutlinedTextField(
                     chosenPort, { chosenPort = it.filter(Char::isDigit).take(5) },
@@ -268,9 +270,10 @@ fun ClientSyncScreen(app: PreperApp, configuration: SyncConfiguration, onHome: (
             verticalArrangement = Arrangement.spacedBy(14.dp)) {
             Text(status)
             Text("Central configurado: ${configuration.central?.host}:${configuration.central?.port}")
+            Text("Si esa IP deja de responder, se buscará el central en la Wi-Fi y se guardará su nueva IP solo tras verificar el certificado y la autorización.")
             Text("Última conexión TLS autenticada: ${lastVerifiedAt?.let { java.util.Date(it) } ?: "ninguna en esta sesión"}")
             Text("Último éxito: ${configuration.lastSuccessAt?.let { java.util.Date(it) } ?: "nunca"}")
-            Text("Si cambió la IP del central, copia la nueva dirección que aparece en el S21; conserva el puerto salvo que lo hayas cambiado allí.")
+            Text("Si el router bloquea la búsqueda automática, copia la IP y el puerto que aparecen en el S21.")
             OutlinedButton(onClick = { scope.launch { app.syncCoordinator.checkConnection() } }) {
                 Text("Comprobar conexión sin enviar datos")
             }
