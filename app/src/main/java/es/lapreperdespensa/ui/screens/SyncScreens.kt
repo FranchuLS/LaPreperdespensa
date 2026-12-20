@@ -50,7 +50,7 @@ fun ChooseSyncRole(app: PreperApp, members: List<Member>) {
     val scope = rememberCoroutineScope()
     var error by remember { mutableStateOf("") }
     Column(Modifier.padding(28.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        Text("Configurar hogar · 0.4.0")
+        Text("Configurar hogar")
         Text("Elige en qué móvil estará el central. Esta elección no cambia automáticamente.")
         Button(onClick = {
             scope.launch { runCatching { app.syncSettings.configureCentral() }

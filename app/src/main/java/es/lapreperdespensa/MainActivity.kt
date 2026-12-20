@@ -157,7 +157,7 @@ private fun Root(app: PreperApp, openAlerts: Boolean, onRequestNotifications: ()
     val actor = state.actor
     val configuration by app.syncSettings.configuration.collectAsStateWithLifecycle(initialValue = null)
     var splash by remember { mutableStateOf(true) }
-    LaunchedEffect(Unit) { delay(5100); splash = false }
+    LaunchedEffect(Unit) { delay(4600); splash = false }
     if (splash) {
         Splash()
     } else if (!state.ready) {
