@@ -44,8 +44,8 @@ android {
         applicationId = "es.lapreperdespensa"
         minSdk = 26
         targetSdk = 35
-        versionCode = 8
-        versionName = "0.5.0-beta"
+        versionCode = 9
+        versionName = "0.5.1"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
     buildFeatures { compose = true }

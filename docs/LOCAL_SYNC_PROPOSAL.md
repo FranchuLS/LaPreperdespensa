@@ -65,6 +65,7 @@ Fuentes oficiales: [permiso LAN](https://developer.android.com/privacy-and-secur
 ## Primer incremento en la rama (aún no apto para sincronizar)
 
 - Splash de la 0.4.0: 5,1 segundos, un segundo más que la 0.3.0. Versión de desarrollo `0.4.0` (`versionCode` 5).
+- 0.5.1 (20 de diciembre): el splash baja 0,5 s hasta **4,6 segundos** (`versionCode` 9), petición directa del usuario para integrar en `main`.
 - Room v2 añade `sync_outbox`, sin borrar ni modificar las tablas de inventario, miembros o historial; `MIGRATION_1_2` conserva los datos de la 0.3.0. Los eventos antiguos permanecen como historial **local**: no se convierten ficticiamente en operaciones replicables a partir de una instantánea de texto.
 - Alta, reposición, resta y eliminación crean un registro estructurado pendiente **con el mismo ID que el evento**, dentro de su transacción Room. Incluye IDs de producto/lote/actor, datos del producto, fecha del lote, cantidad y momento de eliminación cuando procede; nunca salt ni hash del PIN.
 - La cola no se vacía, confirma, transmite ni aplica desde otro móvil. Las retiradas automáticas por caducidad siguen siendo locales y **no se ponen en la cola de los clientes**, para evitar retiradas repetidas hasta que exista un central capaz de originarlas una sola vez. No mostrar todavía estas operaciones como sincronizadas.

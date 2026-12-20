@@ -1,6 +1,6 @@
 # Memoria del proyecto
 
-Actualizado: 2026-12-18.
+Actualizado: 2026-12-20.
 
 ## Confirmado por el usuario
 - Nombre: **La preperdespensa**; proyecto en esta carpeta.
@@ -40,6 +40,7 @@ Actualizado: 2026-12-18.
 - Entrega de pruebas: **siempre dar al usuario el enlace directo a la ejecución y al artefacto APK de GitHub Actions**; su conexión PC–móvil por cable no funciona. No sustituirlo por instrucciones ADB ni solo por un APK local. Identificar con claridad las betas sin recuperación y esperar confirmación antes de cualquier merge.
 - El usuario aprobó el APK candidato 0.4.0 de Actions (run 49637455089) y pidió integrarlo en `main` el 18 de diciembre. Resolver el conflicto histórico con `develop`, comprobar compilación/pruebas y promover en orden `develop` → `main`, sin añadir recuperación a 0.4.0.
 - 0.4.0 integrada en `develop` (PR #6) y `main` (PR #7), etiqueta `v0.4.0`; mismo árbol y firma estable. Nueva petición: 0.5.0 debe descubrir automáticamente la nueva IP del S21. Rama `feature/lan-discovery-0.5.0` desde `develop`: NSD/mDNS solo LAN como pista; TLS fijado y autenticación obligatorios antes de guardar IP/puerto; fallback manual y sin recuperación del central perdido. Entregar APK Actions de prueba antes de cualquier merge.
+- 2026-12-20: el usuario pide **reducir 0,5 s el splash** (5,1 s → 4,6 s) y **subirlo directo a `main`** sin espera adicional, como 0.5.1 (`versionCode` 9). Después: 0.6.0 con contador de dispositivos conectados en el central y refresco en vivo de las solicitudes de permiso en la pantalla de sincronización.
 - El usuario pide no generar más APK locales: entregar únicamente los APK firmados de Actions. Si excepcionalmente se construye uno local, exigir la misma clave de prueba que desde beta-11 (variables `PREPER_TEST_STORE_*` y huella SHA-256 verificada); fallar sin ella, nunca usar la clave debug automática. No confundir la clave de prueba con una decisión sobre firma de producción.
 
 ## Comandos
