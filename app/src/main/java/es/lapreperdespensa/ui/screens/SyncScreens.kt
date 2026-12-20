@@ -77,7 +77,7 @@ fun CentralSyncScreen(app: PreperApp, configuration: SyncConfiguration, members:
     val failure by app.centralRuntime.error.collectAsStateWithLifecycle()
     val centralStatus by app.centralRuntime.status.collectAsStateWithLifecycle()
     val discoveryStatus by app.centralRuntime.discoveryStatus.collectAsStateWithLifecycle()
-    val server = app.centralRuntime.server
+    val server by app.centralRuntime.serverState.collectAsStateWithLifecycle()
     val candidate by remember(server) {
         server?.pairingCandidate ?: kotlinx.coroutines.flow.MutableStateFlow(null)
     }.collectAsStateWithLifecycle()
@@ -86,6 +86,9 @@ fun CentralSyncScreen(app: PreperApp, configuration: SyncConfiguration, members:
     }.collectAsStateWithLifecycle()
     val connectionState by remember(server) {
         server?.connectionState ?: kotlinx.coroutines.flow.MutableStateFlow("Ningún móvil ha intentado conectar")
+    }.collectAsStateWithLifecycle()
+    val connectedDevices by remember(server) {
+        server?.connectedDevices ?: kotlinx.coroutines.flow.MutableStateFlow(0)
     }.collectAsStateWithLifecycle()
     var chosenPort by remember(configuration.centralPort) { mutableStateOf(configuration.centralPort.toString()) }
     var confirm by remember { mutableStateOf<Member?>(null) }
@@ -99,7 +102,8 @@ fun CentralSyncScreen(app: PreperApp, configuration: SyncConfiguration, members:
             Text("Estado del central: $centralStatus")
             Text("Búsqueda automática: $discoveryStatus")
             Text("Red: $connectionState")
-            Text("Si cambia la IP del S21, el central reabre el mismo puerto y se anuncia de nuevo. Si la red bloquea el descubrimiento, actualiza la IP en los clientes.")
+            Text("Dispositivos conectados ahora: $connectedDevices")
+            Text("Si cambia la IP del central, reabre el mismo puerto y se anuncia de nuevo. Si la red bloquea el descubrimiento, actualiza la IP en los clientes.")
             if (ticket == null) {
                 OutlinedTextField(
                     chosenPort, { chosenPort = it.filter(Char::isDigit).take(5) },
@@ -156,11 +160,12 @@ fun CentralSyncScreen(app: PreperApp, configuration: SyncConfiguration, members:
                 }
             }
             val devices = remember { mutableStateOf(emptyList<es.lapreperdespensa.data.AuthorizedDevice>()) }
-            LaunchedEffect(ticket, candidate, lastPeer) {
+            LaunchedEffect(server, ticket, candidate, lastPeer) {
                 devices.value = es.lapreperdespensa.data.DeviceRegistry(
                     app.database, DeviceCredentials(),
                 ).listedDevices()
             }
+            Text("Dispositivos autorizados: ${devices.value.count { it.revokedAt == null }}")
             devices.value.forEach {
                 Text("Dispositivo ${it.keyId.take(12)}… · ${members.firstOrNull { m -> m.id == it.memberId }?.name ?: "Histórico"}" +
                     " · última conexión: ${it.lastSeenAt?.let { time -> java.util.Date(time) } ?: "nunca"}" +
@@ -213,7 +218,7 @@ fun ClientPairingScreen(app: PreperApp) {
     Column(Modifier.verticalScroll(rememberScrollState()).padding(24.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)) {
         Text("Emparejar cliente")
-        Text("En el S21, crea tu usuario en Miembros, inicia el central y muestra su QR. El PIN se elegirá aquí.")
+        Text("En el móvil central, crea tu usuario en Miembros, inicia el central y muestra su QR. El PIN se elegirá aquí.")
         if (scanning) BarcodeScanner(onResult = { qrText = it; scanning = false }, onCancel = { scanning = false })
         else Button(onClick = { scanning = true }) { Text("Escanear QR del central") }
         OutlinedTextField(qrText, { qrText = it.take(256) }, label = { Text("O pega el texto del QR") })
@@ -231,7 +236,7 @@ fun ClientPairingScreen(app: PreperApp) {
                     error = e.message ?: "No se pudo emparejar"
                 } finally { busy = false }
             }
-        }) { Text(if (busy) "Esperando autorización en el S21…" else "Solicitar emparejamiento") }
+        }) { Text(if (busy) "Esperando autorización en el central…" else "Solicitar emparejamiento") }
         if (error.isNotBlank()) Text(error)
     }
 }
@@ -273,7 +278,7 @@ fun ClientSyncScreen(app: PreperApp, configuration: SyncConfiguration, onHome: (
             Text("Si esa IP deja de responder, se buscará el central en la Wi-Fi y se guardará su nueva IP solo tras verificar el certificado y la autorización.")
             Text("Última conexión TLS autenticada: ${lastVerifiedAt?.let { java.util.Date(it) } ?: "ninguna en esta sesión"}")
             Text("Último éxito: ${configuration.lastSuccessAt?.let { java.util.Date(it) } ?: "nunca"}")
-            Text("Si el router bloquea la búsqueda automática, copia la IP y el puerto que aparecen en el S21.")
+            Text("Si el router bloquea la búsqueda automática, copia la IP y el puerto que aparecen en el central.")
             OutlinedButton(onClick = { scope.launch { app.syncCoordinator.checkConnection() } }) {
                 Text("Comprobar conexión sin enviar datos")
             }
