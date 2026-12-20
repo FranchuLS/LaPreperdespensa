@@ -77,7 +77,7 @@ fun CentralSyncScreen(app: PreperApp, configuration: SyncConfiguration, members:
     val failure by app.centralRuntime.error.collectAsStateWithLifecycle()
     val centralStatus by app.centralRuntime.status.collectAsStateWithLifecycle()
     val discoveryStatus by app.centralRuntime.discoveryStatus.collectAsStateWithLifecycle()
-    val server = app.centralRuntime.server
+    val server by app.centralRuntime.serverState.collectAsStateWithLifecycle()
     val candidate by remember(server) {
         server?.pairingCandidate ?: kotlinx.coroutines.flow.MutableStateFlow(null)
     }.collectAsStateWithLifecycle()
@@ -86,6 +86,9 @@ fun CentralSyncScreen(app: PreperApp, configuration: SyncConfiguration, members:
     }.collectAsStateWithLifecycle()
     val connectionState by remember(server) {
         server?.connectionState ?: kotlinx.coroutines.flow.MutableStateFlow("Ningún móvil ha intentado conectar")
+    }.collectAsStateWithLifecycle()
+    val connectedDevices by remember(server) {
+        server?.connectedDevices ?: kotlinx.coroutines.flow.MutableStateFlow(0)
     }.collectAsStateWithLifecycle()
     var chosenPort by remember(configuration.centralPort) { mutableStateOf(configuration.centralPort.toString()) }
     var confirm by remember { mutableStateOf<Member?>(null) }
@@ -99,6 +102,7 @@ fun CentralSyncScreen(app: PreperApp, configuration: SyncConfiguration, members:
             Text("Estado del central: $centralStatus")
             Text("Búsqueda automática: $discoveryStatus")
             Text("Red: $connectionState")
+            Text("Dispositivos conectados ahora: $connectedDevices")
             Text("Si cambia la IP del S21, el central reabre el mismo puerto y se anuncia de nuevo. Si la red bloquea el descubrimiento, actualiza la IP en los clientes.")
             if (ticket == null) {
                 OutlinedTextField(
@@ -156,11 +160,12 @@ fun CentralSyncScreen(app: PreperApp, configuration: SyncConfiguration, members:
                 }
             }
             val devices = remember { mutableStateOf(emptyList<es.lapreperdespensa.data.AuthorizedDevice>()) }
-            LaunchedEffect(ticket, candidate, lastPeer) {
+            LaunchedEffect(server, ticket, candidate, lastPeer) {
                 devices.value = es.lapreperdespensa.data.DeviceRegistry(
                     app.database, DeviceCredentials(),
                 ).listedDevices()
             }
+            Text("Dispositivos autorizados: ${devices.value.count { it.revokedAt == null }}")
             devices.value.forEach {
                 Text("Dispositivo ${it.keyId.take(12)}… · ${members.firstOrNull { m -> m.id == it.memberId }?.name ?: "Histórico"}" +
                     " · última conexión: ${it.lastSeenAt?.let { time -> java.util.Date(time) } ?: "nunca"}" +

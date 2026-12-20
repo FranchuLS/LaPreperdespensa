@@ -54,6 +54,8 @@ class LanCentralServer(
 ) {
     private val executor = Executors.newFixedThreadPool(5)
     private val peers = ConcurrentHashMap.newKeySet<SSLSocket>()
+    /** Sockets with a member already authenticated; drives the connected-devices count. */
+    private val sessions = ConcurrentHashMap<SSLSocket, String>()
     private var socket: SSLServerSocket? = null
     private var candidate: PendingPair? = null
     private val _pairingCandidate = MutableStateFlow<PairingCandidate?>(null)
@@ -62,6 +64,8 @@ class LanCentralServer(
     val lastPeer: StateFlow<CentralPeerActivity?> = _lastPeer
     private val _connectionState = MutableStateFlow("Ningún móvil ha intentado conectar")
     val connectionState: StateFlow<String> = _connectionState
+    private val _connectedDevices = MutableStateFlow(0)
+    val connectedDevices: StateFlow<Int> = _connectedDevices
 
     private class PendingPair(
         val request: PairingCandidate,
@@ -107,6 +111,7 @@ class LanCentralServer(
                                 }
                             } finally {
                                 peers.remove(peer)
+                                if (sessions.remove(peer) != null) _connectedDevices.value = sessions.size
                             }
                         }
                     } catch (e: java.util.concurrent.RejectedExecutionException) {
@@ -169,6 +174,8 @@ class LanCentralServer(
         socket = null
         peers.forEach { runCatching { it.close() } }
         peers.clear()
+        sessions.clear()
+        _connectedDevices.value = 0
         executor.shutdownNow()
     }
 
@@ -180,7 +187,7 @@ class LanCentralServer(
         val hello = LanFrames.read(input)
         when (hello.optString("type")) {
             "pair" -> handlePair(hello, peer, output)
-            "auth" -> handleAuthenticated(hello, input, output)
+            "auth" -> handleAuthenticated(hello, peer, input, output)
         }
     }
 
@@ -225,7 +232,7 @@ class LanCentralServer(
         }
     }
 
-    private fun handleAuthenticated(hello: JSONObject, input: DataInputStream, output: DataOutputStream) {
+    private fun handleAuthenticated(hello: JSONObject, peer: SSLSocket, input: DataInputStream, output: DataOutputStream) {
         val keyId = hello.getString("keyId")
         require(keyId.length in 40..50)
         val challenge = registry.newChallenge(keyId)
@@ -242,6 +249,8 @@ class LanCentralServer(
         val name = runBlocking { registry.memberName(memberId) } ?: memberId
         _connectionState.value = "Cliente autenticado: $name"
         _lastPeer.value = CentralPeerActivity(name, System.currentTimeMillis(), "Autenticado")
+        sessions[peer] = name
+        _connectedDevices.value = sessions.size
         while (true) {
             val request = runCatching { LanFrames.read(input) }.getOrNull() ?: return
             val response = when (request.optString("type")) {
