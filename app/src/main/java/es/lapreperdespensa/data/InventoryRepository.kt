@@ -81,6 +81,36 @@ class InventoryRepository(
         true
     }
 
+    /**
+     * Edit a product's metadata (name, description, type, reserve, barcode) without
+     * touching stock. Records an EDIT event with delta 0 in the same transaction so
+     * quantity operations issued before the edit still validate at the central.
+     */
+    suspend fun update(
+        productId: String, name: String, description: String, type: String,
+        reserve: Boolean, barcode: String?, actor: Member,
+    ): Boolean = db.withTransaction {
+        val product = dao.product(productId) ?: return@withTransaction false
+        if (product.deletedAt != null) return@withTransaction false
+        require(name.isNotBlank()) { "El nombre no puede estar vacío" }
+        val trimmedBarcode = barcode?.trim()?.ifBlank { null }
+        if (trimmedBarcode != null) {
+            val holder = dao.activeByBarcode(trimmedBarcode)
+            require(holder == null || holder.id == productId) {
+                "Este código ya pertenece a otro producto"
+            }
+        }
+        val updated = product.copy(
+            name = name.trim(), description = description.trim(),
+            type = type, reserve = reserve, barcode = trimmedBarcode,
+        )
+        if (updated == product) return@withTransaction true
+        dao.updateProduct(updated.id, updated.name, updated.description, updated.type,
+            updated.reserve, updated.barcode, updated.deletedAt)
+        recordLocalChange(updated, null, event(updated, null, actor, "EDIT", 0))
+        true
+    }
+
     suspend fun subtract(productId: String, actor: Member): Boolean = db.withTransaction {
         val product = dao.product(productId) ?: return@withTransaction false
         if (product.deletedAt != null) return@withTransaction false

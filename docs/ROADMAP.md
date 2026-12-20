@@ -2,7 +2,7 @@
 
 ## Fase 1 — dispositivo local
 
-Funcionalidad de inventario, lotes (mismo código → confirmar nuevo lote), historial, PIN, escáner y aviso de caducidad. Verificar compilación, tests de repositorio/DAO, pruebas manuales en móvil con permiso y sin permiso de cámara/notificaciones, restauración de proceso y accesibilidad. Añadir edición de producto y reposición sin código tras definir identificación inequívoca.
+Funcionalidad de inventario, lotes (mismo código → confirmar nuevo lote), historial, PIN, escáner y aviso de caducidad. Verificar compilación, tests de repositorio/DAO, pruebas manuales en móvil con permiso y sin permiso de cámara/notificaciones, restauración de proceso y accesibilidad. Edición de producto y reposición sin código añadidas en 0.7.0 (reutiliza el producto existente; no crea productos sin código).
 
 ## Fase 2 — sincronización doméstica
 

@@ -65,9 +65,9 @@ class CentralInventoryProcessor(private val db: InventoryDatabase) {
         }
         val product = dao.product(op.productId)
         val batch = op.batchId?.let { dao.batch(it) }
-        val matchingProduct = product != null && product.deletedAt == null &&
-            product.name == op.productName && product.description == op.description &&
-            product.type == op.type && product.reserve == op.reserve && product.barcode == op.barcode
+        // Quantity operations only require the product to exist: metadata may have
+        // been edited (EDIT) after this operation was created offline.
+        val matchingProduct = product != null && product.deletedAt == null
         val event = InventoryEvent(
             id = op.id, productId = op.productId, batchId = op.batchId,
             actorId = op.actorId, actorName = op.actorName, action = op.action,
@@ -110,6 +110,15 @@ class CentralInventoryProcessor(private val db: InventoryDatabase) {
                     op.delta != -dao.availableBatches(op.productId, LocalDate.now().toString()).sumOf { it.quantity }
                 ) return "Producto modificado o eliminado"
                 if (dao.softDelete(op.productId, op.deletedAt) != 1) return "Producto ya eliminado"
+            }
+            "EDIT" -> {
+                if (!matchingProduct || op.delta != 0 || op.batchId != null || op.deletedAt != null) {
+                    return "Producto no disponible para edición"
+                }
+                val holder = op.barcode?.let { dao.activeByBarcode(it) }
+                if (holder != null && holder.id != op.productId) return "Producto o código duplicado"
+                dao.updateProduct(op.productId, op.productName, op.description, op.type,
+                    op.reserve, op.barcode, null)
             }
             else -> return "Acción no admitida"
         }

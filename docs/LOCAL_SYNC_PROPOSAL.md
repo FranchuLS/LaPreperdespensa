@@ -112,4 +112,28 @@ El APK candidato de esta rama se identifica como `0.4.0` y permite probar el flu
 
 - La pantalla del central muestra **dos contadores**: «Dispositivos conectados ahora» (sesiones TLS con miembro autenticado, actualizadas al conectar/desconectar y a 0 al detener el central) y «Dispositivos autorizados» (claves no revocadas en `authorized_devices`). No cuentan solicitudes de emparejamiento pendientes, que se muestran aparte.
 - La pantalla de sincronización se suscribe al servidor observable (`CentralRuntime.serverState`): cuando el central arranca, se reinicia tras un cambio de red o **llega una solicitud de permiso**, los flujos de candidato/actividad/conectados se vuelven a enganchar y la UI se actualiza **sin salir de la pantalla y volver a entrar**.
-- `0.6.0` usa `versionCode` 10 y la misma firma estable. Pendiente de APK de Actions y aprobación antes de integrar.
+- `0.6.0` usa `versionCode` 10 y la misma firma estable. Integrada el 20 de diciembre (etiqueta `v0.6.0`), aprobada por el usuario; se eliminó además toda referencia al modelo concreto del central.
+
+## 0.7.0 en desarrollo — recuperación del central, edición y reposición sin código
+
+Decisiones del usuario (20 de diciembre): **0.7.0** reúne tres puntos (recuperación del central perdido, edición de producto y reposición sin código de barras) y **0.8.0** traducirá todo el proyecto al inglés.
+
+### Edición de producto (en la rama)
+
+- `InventoryRepository.update` cambia solo metadatos (nombre, descripción, categoría, reserva y código) dentro de una transacción Room que escribe un evento **`EDIT` con delta 0** y su operación de sincronización; el stock y los lotes no se tocan. Un código ya pertenecido por otro producto se rechaza en la misma transacción.
+- El central acepta la acción `EDIT` en `CentralInventoryProcessor`: exige producto existente y no eliminado, `delta` 0, sin lote y sin `deletedAt`, y verifica el código duplicado contra el resto del catálogo.
+- **Se relaja `matchingProduct`**: las operaciones de cantidad (`ADD_BATCH`, `SUBTRACT`, `DELETE`) solo exigen que el producto exista y no esté eliminado, de modo que sobreviven a ediciones de metadatos hechas después de crearlas offline. Las guardas de stock, lote prioritario, caducidad y suma cero de la eliminación se mantienen.
+- UI: «Editar producto» en el panel de detalle de `ListScreen` (modo inventario y búsqueda) con diálogo de metadatos; etiqueta **EDICIÓN** en `HistoryScreen`.
+
+### Reposición sin código de barras (en la rama)
+
+- `AddScreen` añade el panel **REPOSICIÓN SIN CÓDIGO**: buscador de productos existentes por nombre/descripción/código que, al elegir uno, fija un `replenishTarget`. Guardar llama a `addBatch` sobre ese producto en lugar de crear uno duplicado; los campos de nombre/descripción quedan deshabilitados mientras haya objetivo y el botón pasa a «Guardar reposición».
+- La identificación inequívoca se resuelve **reutilizando el producto existente**: no se inventan identificadores nuevos ni se crea un producto sin código.
+
+### Recuperación del central pendiente (decidida, sin implementar)
+
+- El nuevo central **arranca vacío y copia todo del cliente primario elegido**; los datos propios del móvil que pasa a ser central se descartan con confirmación explícita.
+- La transferencia es **por Wi-Fi con QR de recuperación sobre el canal TLS** existente, con confirmación en el central de a qué miembro histórico corresponde el móvil antes de aceptar nada.
+- Pendientes: transición de rol cliente→central, QR temporal de recuperación, envío de historial e instantánea, ingest con secuencias nuevas, reset de cursor y `sync_log` en el cliente conservando `events`, avisos de secuencias faltantes y no copiar PIN.
+
+- `0.7.0` usa `versionCode` 11 y la misma firma estable. **APK de Actions y confirmación del usuario antes de cada merge.**

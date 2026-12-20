@@ -112,4 +112,52 @@ class CentralInventoryProcessorTest {
         assertEquals(op.copy(protocolVersion = 1), SyncOperationCodec.decode(SyncOperationCodec.encode(op.copy(protocolVersion = 1))))
         assertFalse(SyncOperationCodec.encode(op).contains("local-hash"))
     }
+
+    @Test fun editIsAcceptedAndQuantityOperationsSurviveMetadataChanges() = runBlocking {
+        val original = add()
+        assertEquals(CentralDecision.Accepted(1), processor.submit(original, ana.id))
+        val edit = original.copy(
+            id = "edit-1", action = "EDIT", delta = 0, batchId = null, expiresOn = null,
+            productName = "Agua mineral", description = "Garrafa", type = "Alimentación",
+            reserve = true, barcode = "999",
+        )
+        assertEquals(CentralDecision.Accepted(2), processor.submit(edit, ana.id))
+        val product = db.inventoryDao().product(original.productId)!!
+        assertEquals("Agua mineral", product.name)
+        assertEquals("Garrafa", product.description)
+        assertEquals("999", product.barcode)
+        assertTrue(product.reserve)
+        assertEquals(1, db.inventoryDao().batch(original.batchId!!)!!.quantity)
+
+        // A quantity operation created before the edit still validates: only existence matters.
+        val subtract = original.copy(id = "subtract-after-edit", action = "SUBTRACT", delta = -1)
+        assertEquals(CentralDecision.Accepted(3), processor.submit(subtract, ana.id))
+        assertEquals(0, db.inventoryDao().batch(original.batchId!!)!!.quantity)
+        assertEquals(3, processor.acceptedSince(0).size)
+    }
+
+    @Test fun editCannotStealBarcodeChangeStockOrDelete() = runBlocking {
+        val a = add()
+        val b = add(barcode = "777")
+        assertEquals(CentralDecision.Accepted(1), processor.submit(a, ana.id))
+        assertEquals(CentralDecision.Accepted(2), processor.submit(b, ana.id))
+
+        val steal = a.copy(id = "edit-steal", action = "EDIT", delta = 0, batchId = null,
+            expiresOn = null, barcode = "777")
+        assertTrue(processor.submit(steal, ana.id) is CentralDecision.Conflict)
+        assertEquals("123", db.inventoryDao().product(a.productId)!!.barcode)
+
+        val withStock = a.copy(id = "edit-stock", action = "EDIT", delta = 1, batchId = null, expiresOn = null)
+        assertTrue(processor.submit(withStock, ana.id) is CentralDecision.Conflict)
+        assertEquals(1, db.inventoryDao().batch(a.batchId!!)!!.quantity)
+
+        val withBatch = a.copy(id = "edit-batch", action = "EDIT", delta = 0, expiresOn = null)
+        assertTrue(processor.submit(withBatch, ana.id) is CentralDecision.Conflict)
+        assertEquals(1, db.inventoryDao().batch(a.batchId!!)!!.quantity)
+
+        val deleted = a.copy(id = "edit-gone", action = "EDIT", delta = 0, batchId = null,
+            expiresOn = null, productId = "missing")
+        assertTrue(processor.submit(deleted, ana.id) is CentralDecision.Conflict)
+        assertEquals(2, processor.acceptedSince(0).size)
+    }
 }
