@@ -140,6 +140,15 @@ interface InventoryDao {
     @Query("SELECT * FROM members ORDER BY name")
     fun members(): Flow<List<Member>>
 
+    @Query("SELECT * FROM members ORDER BY name")
+    suspend fun memberRows(): List<Member>
+
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insertMemberIfAbsent(member: Member): Long
+
+    @Query("UPDATE members SET id = :newId WHERE id = :oldId")
+    suspend fun reassignMemberId(oldId: String, newId: String)
+
     @Query("SELECT * FROM members WHERE name = :name LIMIT 1")
     suspend fun memberByName(name: String): Member?
 
@@ -175,6 +184,30 @@ interface InventoryDao {
 
     @Query("SELECT * FROM batches WHERE id = :id LIMIT 1")
     suspend fun batch(id: String): Batch?
+
+    @Query("SELECT * FROM batches WHERE productId = :productId")
+    suspend fun batchRows(productId: String): List<Batch>
+
+    @Query("SELECT COALESCE(SUM(quantity), 0) FROM batches WHERE productId = :productId")
+    suspend fun totalQuantity(productId: String): Int
+
+    @Query("SELECT * FROM events ORDER BY occurredAt, id")
+    suspend fun allEvents(): List<InventoryEvent>
+
+    @Query("SELECT * FROM sync_log ORDER BY sequence")
+    suspend fun allAcceptedEntries(): List<SyncLogEntry>
+
+    @Query("DELETE FROM sync_log")
+    suspend fun clearSyncLog()
+
+    @Query("DELETE FROM sync_rejections")
+    suspend fun clearSyncRejections()
+
+    @Query("DELETE FROM sync_conflicts")
+    suspend fun clearSyncConflicts()
+
+    @Query("UPDATE sync_outbox SET actorId = :actorId, actorName = :actorName WHERE id = :id")
+    suspend fun updatePendingActor(id: String, actorId: String, actorName: String)
 
     @Insert suspend fun insertProduct(product: Product)
     @Insert suspend fun insertBatch(batch: Batch)

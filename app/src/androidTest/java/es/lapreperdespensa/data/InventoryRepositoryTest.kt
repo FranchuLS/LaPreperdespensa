@@ -185,4 +185,45 @@ class InventoryRepositoryTest {
         assertFalse(repository.addOneToBatch(product.id, "missing", actor))
         assertEquals(before, repository.pendingSyncOperations().size)
     }
+
+    @Test fun editUpdatesMetadataQueuesDeltaZeroAndNeverTouchesStock() = runBlocking {
+        repository.add("Agua", "Botellas", "Alimentación", true, "E1", 2, "2030-01-01", actor)
+        val product = repository.activeByBarcode("E1")!!
+
+        assertTrue(repository.update(product.id, "  Agua mineral ", "Garrafa", "Otros", false, "E2", actor))
+        val edited = repository.products("", "", null, 0).first().single()
+        assertEquals("Agua mineral", edited.name)
+        assertEquals("Garrafa", edited.description)
+        assertEquals("Otros", edited.type)
+        assertFalse(edited.reserve)
+        assertEquals("E2", edited.barcode)
+        assertEquals(2, edited.quantity)
+        assertEquals(1, repository.batches(product.id).first().size)
+
+        val pending = repository.pendingSyncOperations()
+        val edit = pending.single { it.action == "EDIT" }
+        assertEquals(0, edit.delta)
+        assertEquals(null, edit.batchId)
+        assertEquals(null, edit.deletedAt)
+        assertEquals("Agua mineral", edit.productName)
+        assertEquals("E2", edit.barcode)
+        assertEquals(2, pending.size)
+        assertTrue(repository.events(0).first().any { it.action == "EDIT" })
+
+        // A no-op edit records nothing.
+        assertTrue(repository.update(product.id, "Agua mineral", "Garrafa", "Otros", false, "E2", actor))
+        assertEquals(2, repository.pendingSyncOperations().size)
+
+        // Barcode owned by another product is rejected inside the transaction.
+        repository.add("Otra", "", "Otros", false, "E3", 1, null, actor)
+        val before = repository.pendingSyncOperations().size
+        runCatching { repository.update(product.id, "Agua mineral", "Garrafa", "Otros", false, "E3", actor) }
+        assertEquals(before, repository.pendingSyncOperations().size)
+        assertEquals("E2", repository.activeByBarcode("E2")!!.barcode)
+        assertEquals(1, repository.products("E3", "", null, 0).first().size)
+
+        assertFalse(repository.update("missing", "X", "", "Otros", false, null, actor))
+        assertTrue(repository.delete(product.id, actor))
+        assertFalse(repository.update(product.id, "Z", "", "Otros", false, null, actor))
+    }
 }

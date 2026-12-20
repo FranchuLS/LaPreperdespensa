@@ -11,6 +11,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -43,6 +44,8 @@ import es.lapreperdespensa.data.PairingTicket
 import es.lapreperdespensa.data.SyncConfiguration
 import es.lapreperdespensa.ui.components.BarcodeScanner
 import es.lapreperdespensa.ui.components.PantryPage
+import es.lapreperdespensa.ui.theme.Muted
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 @Composable
@@ -70,7 +73,7 @@ fun ChooseSyncRole(app: PreperApp, members: List<Member>) {
 }
 
 @Composable
-fun CentralSyncScreen(app: PreperApp, configuration: SyncConfiguration, members: List<Member>, onHome: () -> Unit) {
+fun CentralSyncScreen(app: PreperApp, configuration: SyncConfiguration, members: List<Member>, actor: Member, onHome: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val ticket by app.centralRuntime.ticket.collectAsStateWithLifecycle()
@@ -97,7 +100,7 @@ fun CentralSyncScreen(app: PreperApp, configuration: SyncConfiguration, members:
         Column(Modifier.verticalScroll(rememberScrollState()).padding(22.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text("El central debe seguir encendido, cargando y conectado a la Wi-Fi.")
-            Text("Si se pierde o desinstala el central, no hay recuperación guiada. Los cambios que solo estuvieran en él podrían perderse.")
+            Text("Si este central se pierde, otro móvil puede pasar a ser central e importar el JSON que exportas aquí. Exporta la despensa periódicamente y guarda el archivo fuera del móvil.")
             Text("Puerto configurado: ${configuration.centralPort}. Solo está abierto cuando el estado indica «Escuchando».")
             Text("Estado del central: $centralStatus")
             Text("Búsqueda automática: $discoveryStatus")
@@ -171,6 +174,11 @@ fun CentralSyncScreen(app: PreperApp, configuration: SyncConfiguration, members:
                     " · última conexión: ${it.lastSeenAt?.let { time -> java.util.Date(time) } ?: "nunca"}" +
                     if (it.revokedAt != null) " · REVOCADO" else "")
             }
+            Text("RECUPERACIÓN Y MIGRACIÓN", style = MaterialTheme.typography.labelSmall, color = Muted)
+            Text("Exporta la despensa a un JSON para llevársela a otro móvil, o importa aquí el JSON del central anterior. " +
+                "Al importar se contrastan movimientos de entrada y salida; si un producto difiere, te preguntamos qué hacer.")
+            JsonExportButton(app) { message = it }
+            JsonImportButton(app, actor, configuration.role) { message = it }
             if (!failure.isNullOrBlank()) Text(failure!!)
             if (message.isNotBlank()) Text(message)
         }
@@ -231,6 +239,11 @@ fun ClientPairingScreen(app: PreperApp) {
                     val network = LanWifi.network(app)
                         ?: error("No hay Wi-Fi con dirección IPv4 privada")
                     val result = LanClient(DeviceCredentials(), network).pair(ticket)
+                    // Adopt the central's identity before saving the pairing: the
+                    // sequence baseline must be reset and local members aligned.
+                    app.repository.adoptPairedIdentity(
+                        result.memberId, result.memberName, app.session.activeName.first(),
+                    )
                     app.syncSettings.configureClient(ticket, result)
                 } catch (e: Exception) {
                     error = e.message ?: "No se pudo emparejar"
@@ -262,7 +275,7 @@ fun ClientPinScreen(app: PreperApp, configuration: SyncConfiguration) {
 }
 
 @Composable
-fun ClientSyncScreen(app: PreperApp, configuration: SyncConfiguration, onHome: () -> Unit) {
+fun ClientSyncScreen(app: PreperApp, configuration: SyncConfiguration, actor: Member, onHome: () -> Unit) {
     val scope = rememberCoroutineScope()
     val status by app.syncCoordinator.status.collectAsStateWithLifecycle()
     val lastVerifiedAt by app.syncCoordinator.lastVerifiedAt.collectAsStateWithLifecycle()
@@ -270,6 +283,8 @@ fun ClientSyncScreen(app: PreperApp, configuration: SyncConfiguration, onHome: (
     var address by remember(configuration.central?.host) { mutableStateOf(configuration.central?.host.orEmpty()) }
     var portInput by remember(configuration.central?.port) { mutableStateOf(configuration.central?.port?.toString().orEmpty()) }
     var message by remember { mutableStateOf("") }
+    var confirmCentral by remember { mutableStateOf(false) }
+    var confirmRelink by remember { mutableStateOf(false) }
     PantryPage("Sincronización", "HOGAR / CLIENTE", onHome) {
         Column(Modifier.verticalScroll(rememberScrollState()).padding(22.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)) {
@@ -286,7 +301,14 @@ fun ClientSyncScreen(app: PreperApp, configuration: SyncConfiguration, onHome: (
                 Text("Sincronizar ahora")
             }
             Text("Fuera de casa puedes editar sin conexión; los cambios se enviarán al regresar a la Wi-Fi.")
-            Text("Si se pierde el central, todavía no hay recuperación guiada. Conserva los datos de este móvil.")
+            Text("RECUPERACIÓN", style = MaterialTheme.typography.labelSmall, color = Muted)
+            Text("Si se pierde el central, este móvil puede pasar a ser el nuevo central conservando su inventario, historial y PIN. " +
+                "Después importas el JSON exportado por el central anterior y se contrastan los movimientos de entrada y salida; " +
+                "si un producto difiere, te preguntamos qué hacer.")
+            OutlinedButton(onClick = { confirmCentral = true }) { Text("Pasar a ser central") }
+            JsonImportButton(app, actor, configuration.role) { message = it }
+            Text("Si este móvil solo cambia de central (por ejemplo, tras recuperar el rol), vuelve a vincularlo con el QR del nuevo central.")
+            OutlinedButton(onClick = { confirmRelink = true }) { Text("Re-vincular este móvil") }
             OutlinedTextField(address, { address = it }, label = { Text("IP privada del central") })
             OutlinedTextField(portInput, { portInput = it.filter(Char::isDigit).take(5) },
                 label = { Text("Puerto del central") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
@@ -305,4 +327,38 @@ fun ClientSyncScreen(app: PreperApp, configuration: SyncConfiguration, onHome: (
             }
         }
     }
+    if (confirmCentral) AlertDialog(
+        onDismissRequest = { confirmCentral = false },
+        title = { Text("¿Pasar a ser central?") },
+        text = { Text("Este móvil dejará de ser cliente y conservará su inventario, historial y PIN. " +
+            "Se olvidará la vinculación con el central actual; después podrás importar el JSON de ese central. " +
+            "¿Continuar?") },
+        confirmButton = {
+            TextButton(onClick = {
+                confirmCentral = false
+                scope.launch {
+                    runCatching { app.syncSettings.becomeCentral() }
+                        .onSuccess { message = "Este móvil ya es el central. Importa el JSON del central anterior." }
+                        .onFailure { message = it.message ?: "No se pudo cambiar el rol" }
+                }
+            }) { Text("Pasar a ser central") }
+        },
+        dismissButton = { TextButton(onClick = { confirmCentral = false }) { Text("Cancelar") } },
+    )
+    if (confirmRelink) AlertDialog(
+        onDismissRequest = { confirmRelink = false },
+        title = { Text("¿Re-vincular este móvil?") },
+        text = { Text("Volverás al flujo de emparejamiento con el QR del central. No se borrará el inventario ni el historial de este móvil.") },
+        confirmButton = {
+            TextButton(onClick = {
+                confirmRelink = false
+                scope.launch {
+                    runCatching { app.syncSettings.relinkClient() }
+                        .onSuccess { message = "Escanea el QR del nuevo central para re-vincular." }
+                        .onFailure { message = it.message ?: "No se pudo re-vincular" }
+                }
+            }) { Text("Re-vincular") }
+        },
+        dismissButton = { TextButton(onClick = { confirmRelink = false }) { Text("Cancelar") } },
+    )
 }

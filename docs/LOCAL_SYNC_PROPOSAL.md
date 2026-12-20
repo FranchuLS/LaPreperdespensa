@@ -112,4 +112,34 @@ El APK candidato de esta rama se identifica como `0.4.0` y permite probar el flu
 
 - La pantalla del central muestra **dos contadores**: «Dispositivos conectados ahora» (sesiones TLS con miembro autenticado, actualizadas al conectar/desconectar y a 0 al detener el central) y «Dispositivos autorizados» (claves no revocadas en `authorized_devices`). No cuentan solicitudes de emparejamiento pendientes, que se muestran aparte.
 - La pantalla de sincronización se suscribe al servidor observable (`CentralRuntime.serverState`): cuando el central arranca, se reinicia tras un cambio de red o **llega una solicitud de permiso**, los flujos de candidato/actividad/conectados se vuelven a enganchar y la UI se actualiza **sin salir de la pantalla y volver a entrar**.
-- `0.6.0` usa `versionCode` 10 y la misma firma estable. Pendiente de APK de Actions y aprobación antes de integrar.
+- `0.6.0` usa `versionCode` 10 y la misma firma estable. Integrada el 20 de diciembre (etiqueta `v0.6.0`), aprobada por el usuario; se eliminó además toda referencia al modelo concreto del central.
+
+## 0.7.0 en desarrollo — recuperación del central, edición y reposición sin código
+
+Decisiones del usuario (20 de diciembre): **0.7.0** reúne tres puntos (recuperación del central perdido, edición de producto y reposición sin código de barras) y **0.8.0** traducirá todo el proyecto al inglés.
+
+### Edición de producto (en la rama)
+
+- `InventoryRepository.update` cambia solo metadatos (nombre, descripción, categoría, reserva y código) dentro de una transacción Room que escribe un evento **`EDIT` con delta 0** y su operación de sincronización; el stock y los lotes no se tocan. Un código ya pertenecido por otro producto se rechaza en la misma transacción.
+- El central acepta la acción `EDIT` en `CentralInventoryProcessor`: exige producto existente y no eliminado, `delta` 0, sin lote y sin `deletedAt`, y verifica el código duplicado contra el resto del catálogo.
+- **Se relaja `matchingProduct`**: las operaciones de cantidad (`ADD_BATCH`, `SUBTRACT`, `DELETE`) solo exigen que el producto exista y no esté eliminado, de modo que sobreviven a ediciones de metadatos hechas después de crearlas offline. Las guardas de stock, lote prioritario, caducidad y suma cero de la eliminación se mantienen.
+- UI: «Editar producto» en el panel de detalle de `ListScreen` (modo inventario y búsqueda) con diálogo de metadatos; etiqueta **EDICIÓN** en `HistoryScreen`.
+
+### Reposición sin código de barras (en la rama)
+
+- `AddScreen` añade el panel **REPOSICIÓN SIN CÓDIGO**: buscador de productos existentes por nombre/descripción/código que, al elegir uno, fija un `replenishTarget`. Guardar llama a `addBatch` sobre ese producto en lugar de crear uno duplicado; los campos de nombre/descripción quedan deshabilitados mientras haya objetivo y el botón pasa a «Guardar reposición».
+- La identificación inequívoca se resuelve **reutilizando el producto existente**: no se inventan identificadores nuevos ni se crea un producto sin código.
+
+### Recuperación del central (implementada en la rama)
+
+La transferencia es **por archivo JSON** (decisión del usuario del 20 de diciembre; sustituye a la transferencia por Wi-Fi con QR y anula el flujo «nuevo central vacío que copia del primario»):
+
+- **Exportar**: desde el central, sección «RECUPERACIÓN Y MIGRACIÓN», botón **«Exportar despensa a JSON»** (`JsonExportButton` → `InventoryRepository.exportBundle` → `JsonBackup.toJson`). El archivo lleva **inventario, movimientos (entradas y salidas) y miembros sin PIN, sin salt y sin claves de dispositivo**; cada móvil conserva su PIN local. Formato `preper-export` v1 (`data/JsonBackup.kt`), con límites de tamaño y de registros al parsear.
+- **Importar**: botón **«Importar JSON…»** (`JsonImportButton`) disponible (a) como herramienta suelta en cualquier móvil con la app y (b) dentro del flujo de recuperación. Lee el archivo con `ActivityResultContracts.OpenDocument`, lo parsea y contrasta.
+- **Contraste obligatorio**: `InventoryRepository.detectImportConflicts` compara producto a producto (metadatos y existencias) y detecta además códigos de barras ya ocupados en el móvil (`ConflictKind.SAME_ID` / `BARCODE`). Los movimientos se **unen siempre**: nada local se borra (`eventsOnlyLocal` informa de los que solo existían aquí).
+- **Conflicto de producto → se pregunta al usuario**: por cada producto, diálogo con tres opciones: **conservar el de este móvil** (`LOCAL`), **tomar el del archivo** (`JSON`) o **unir sumando los lotes** (`MERGE`). Si se elige el archivo en un conflicto de código, el código se libera en el producto local y se audita con un evento `EDIT`. Sin resolución indicada se conserva lo local por defecto.
+- **Pasar a ser central**: botón «Pasar a ser central» en `ClientSyncScreen` con confirmación; `SyncSettings.becomeCentral` cambia el rol a `central`, olvida la vinculación (IP, puerto, huella, identidad) y pone el cursor a 0, **conservando inventario, historial y PIN locales**. Después se importa el JSON del central perdido.
+- **Re-vincular**: botón «Re-vincular este móvil» → `SyncSettings.relinkClient` (rol `client_pending`) y de nuevo el flujo de QR; al emparejar, `InventoryRepository.adoptPairedIdentity` limpia `sync_log`, `sync_rejections` y `sync_conflicts` (conservando `events`), reasigna la identidad que el central otorgue y mueve los cambios pendientes a ese actor.
+- **La secuencia `sync_log` solo se importa si el móvil es central**: un cliente mantiene una base limpia y la vuelve a bajar tras re-vincularse.
+
+- `0.7.0` usa `versionCode` 11 y la misma firma estable. **APK de Actions y confirmación del usuario antes de cada merge.**

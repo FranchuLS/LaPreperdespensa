@@ -213,9 +213,9 @@ private fun Root(app: PreperApp, openAlerts: Boolean, onRequestNotifications: ()
                 configuration!!.role == "central", onHome = { nav.popBackStack("home", false) }) }
             composable("sync") {
                 if (configuration!!.role == "central") {
-                    CentralSyncScreen(app, configuration!!, state.members, onHome = { nav.popBackStack("home", false) })
+                    CentralSyncScreen(app, configuration!!, state.members, actor, onHome = { nav.popBackStack("home", false) })
                 } else {
-                    ClientSyncScreen(app, configuration!!, onHome = { nav.popBackStack("home", false) })
+                    ClientSyncScreen(app, configuration!!, actor, onHome = { nav.popBackStack("home", false) })
                 }
             }
         }

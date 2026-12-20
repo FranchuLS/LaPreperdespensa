@@ -33,6 +33,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import es.lapreperdespensa.data.InventoryRepository
 import es.lapreperdespensa.data.Member
 import es.lapreperdespensa.data.Product
+import es.lapreperdespensa.data.ProductWithQuantity
 import es.lapreperdespensa.ui.components.BarcodeScanner
 import es.lapreperdespensa.ui.components.FieldShape
 import es.lapreperdespensa.ui.components.LabelPill
@@ -45,6 +46,9 @@ import es.lapreperdespensa.ui.theme.Muted
 import es.lapreperdespensa.ui.theme.Forest
 import es.lapreperdespensa.ui.theme.Paper
 import es.lapreperdespensa.ui.theme.Sand
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material3.Icon
 import java.time.LocalDate
 import kotlinx.coroutines.launch
 
@@ -65,6 +69,10 @@ fun AddScreen(repository: InventoryRepository, actor: Member, onHome: () -> Unit
     var match by remember { mutableStateOf<Product?>(null) }
     var scannedMatch by remember { mutableStateOf<Product?>(null) }
     var batchChoice by remember { mutableStateOf<Product?>(null) }
+    var replenishQuery by remember { mutableStateOf("") }
+    var replenishTarget by remember { mutableStateOf<ProductWithQuantity?>(null) }
+    val replenishFlow = remember(replenishQuery) { repository.products(replenishQuery, "", null, 0) }
+    val replenishResults by replenishFlow.collectAsStateWithLifecycle(initialValue = emptyList())
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
     val today = remember { LocalDate.now() }
@@ -99,10 +107,58 @@ fun AddScreen(repository: InventoryRepository, actor: Member, onHome: () -> Unit
             }
             SoftPanel(Modifier.fillMaxWidth()) {
                 Column(verticalArrangement = Arrangement.spacedBy(13.dp)) {
+                    LabelPill("REPOSICIÓN SIN CÓDIGO")
+                    Text("¿Ya tienes el producto? Busca por nombre y repon sin crear otro.",
+                        style = MaterialTheme.typography.bodyMedium, color = Muted)
+                    OutlinedTextField(
+                        replenishQuery, { replenishQuery = it },
+                        label = { Text("Buscar producto existente") },
+                        leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null) },
+                        singleLine = true, shape = FieldShape, modifier = Modifier.fillMaxWidth(),
+                    )
+                    if (replenishQuery.isNotBlank() && replenishTarget == null) {
+                        if (replenishResults.isEmpty()) {
+                            Text("Sin resultados. Si es un producto nuevo, rellena el formulario de abajo.",
+                                style = MaterialTheme.typography.bodyMedium, color = Muted)
+                        }
+                        replenishResults.take(5).forEach { candidate ->
+                            OutlinedButton(
+                                onClick = {
+                                    replenishTarget = candidate
+                                    replenishQuery = ""
+                                    message = ""
+                                },
+                                modifier = Modifier.fillMaxWidth(), shape = FieldShape,
+                            ) {
+                                Text("${candidate.name} · ${candidate.quantity} uds. · ${candidate.type}")
+                            }
+                        }
+                    }
+                    replenishTarget?.let { target ->
+                        Row(
+                            Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+                        ) {
+                            Column(Modifier.weight(1f)) {
+                                Text("Reponiendo: ${target.name}",
+                                    style = MaterialTheme.typography.titleMedium, color = Forest)
+                                Text("Se creará un lote nuevo en este producto.",
+                                    style = MaterialTheme.typography.bodyMedium, color = Muted)
+                            }
+                            TextButton(onClick = { replenishTarget = null }) { Text("Quitar") }
+                        }
+                    }
+                }
+            }
+            SoftPanel(Modifier.fillMaxWidth()) {
+                Column(verticalArrangement = Arrangement.spacedBy(13.dp)) {
                     LabelPill("01 · PRODUCTO")
                     OutlinedTextField(name, { name = it }, label = { Text("Nombre del producto *") },
+                        enabled = replenishTarget == null,
                         singleLine = true, shape = FieldShape, modifier = Modifier.fillMaxWidth())
                     OutlinedTextField(description, { description = it }, label = { Text("Descripción") },
+                        enabled = replenishTarget == null,
                         minLines = 2, shape = FieldShape, modifier = Modifier.fillMaxWidth())
                     OutlinedTextField(quantity, { quantity = it.filter(Char::isDigit).take(7) },
                         label = { Text("Unidades *") }, singleLine = true, shape = FieldShape, modifier = Modifier.fillMaxWidth())
@@ -149,22 +205,36 @@ fun AddScreen(repository: InventoryRepository, actor: Member, onHome: () -> Unit
                 }
             }
             if (message.isNotBlank()) Text(message, style = MaterialTheme.typography.bodyMedium)
-            MainAction("Guardar en la despensa", enabled = !saving && name.isNotBlank() && (quantity.toIntOrNull() ?: 0) > 0, onClick = {
-                saving = true
-                scope.launch {
-                    try {
-                        val existing = repository.activeByBarcode(barcode)
-                        if (existing != null) {
-                            match = existing
-                        } else {
-                            repository.add(name, description, type, reserve, barcode, quantity.toInt(), expiresOn, actor)
-                            clearForm()
-                            message = "Producto y lote guardados en el historial"
-                        }
-                    } catch (e: Exception) { message = "Error: ${e.message}" }
-                    finally { saving = false }
-                }
-            })
+            MainAction(
+                label = if (replenishTarget != null) "Guardar reposición" else "Guardar en la despensa",
+                enabled = !saving && (replenishTarget != null || name.isNotBlank()) &&
+                    (quantity.toIntOrNull() ?: 0) > 0,
+                onClick = {
+                    saving = true
+                    scope.launch {
+                        try {
+                            val target = replenishTarget
+                            if (target != null) {
+                                if (repository.addBatch(target.id, quantity.toInt(), expiresOn, actor)) {
+                                    replenishTarget = null
+                                    clearForm()
+                                    message = "Nuevo lote añadido a ${target.name}"
+                                } else message = "El producto ya no está disponible; vuelve a buscarlo"
+                            } else {
+                                val existing = repository.activeByBarcode(barcode)
+                                if (existing != null) {
+                                    match = existing
+                                } else {
+                                    repository.add(name, description, type, reserve, barcode, quantity.toInt(), expiresOn, actor)
+                                    clearForm()
+                                    message = "Producto y lote guardados en el historial"
+                                }
+                            }
+                        } catch (e: Exception) { message = "Error: ${e.message}" }
+                        finally { saving = false }
+                    }
+                },
+            )
             androidx.compose.foundation.layout.Spacer(Modifier.padding(bottom = 20.dp))
         }
     }
