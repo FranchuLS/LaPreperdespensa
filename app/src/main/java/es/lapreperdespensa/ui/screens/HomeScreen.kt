@@ -1,5 +1,6 @@
 package es.lapreperdespensa.ui.screens
 
+import android.app.Activity
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -27,26 +28,35 @@ import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.Group
 import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.Inventory2
+import androidx.compose.material.icons.rounded.Language
 import androidx.compose.material.icons.rounded.RemoveCircleOutline
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Sync
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import es.lapreperdespensa.R
 import es.lapreperdespensa.data.InventoryRepository
+import es.lapreperdespensa.i18n.AppLocales
 import es.lapreperdespensa.ui.components.LabelPill
 import es.lapreperdespensa.ui.components.MainAction
 import es.lapreperdespensa.ui.components.PanelShape
@@ -71,6 +81,7 @@ fun HomeScreen(repository: InventoryRepository, name: String, role: String, onNa
         .collectAsStateWithLifecycle(initialValue = emptyList())
     val conflicts by remember(repository) { repository.conflicts() }
         .collectAsStateWithLifecycle(initialValue = emptyList())
+    var languageDialog by remember { mutableStateOf(false) }
     Column(
         Modifier.fillMaxSize().background(Cream).safeDrawingPadding()
             .verticalScroll(rememberScrollState()).padding(horizontal = 22.dp),
@@ -137,8 +148,42 @@ fun HomeScreen(repository: InventoryRepository, name: String, role: String, onNa
         Spacer(Modifier.height(9.dp))
         UtilityRow("Sincronización doméstica", Icons.Rounded.Sync) { onNavigate("sync") }
         Spacer(Modifier.height(9.dp))
+        UtilityRow(stringResource(R.string.language_row), Icons.Rounded.Language) { languageDialog = true }
+        Spacer(Modifier.height(9.dp))
         UtilityRow("Cerrar sesión", Icons.AutoMirrored.Rounded.Logout, accent = true, onClick = onLogout)
         Spacer(Modifier.height(28.dp))
+    }
+    if (languageDialog) {
+        val context = LocalContext.current
+        val current = AppLocales.language(context)
+        val options = listOf(
+            AppLocales.SYSTEM to stringResource(R.string.language_system),
+            "es" to stringResource(R.string.language_es),
+            "en" to stringResource(R.string.language_en),
+            "fr" to stringResource(R.string.language_fr),
+            "de" to stringResource(R.string.language_de),
+            "it" to stringResource(R.string.language_it),
+        )
+        AlertDialog(
+            onDismissRequest = { languageDialog = false },
+            title = { Text(stringResource(R.string.language_dialog_title)) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    options.forEach { (code, label) ->
+                        TextButton(onClick = {
+                            AppLocales.setLanguage(context, code)
+                            languageDialog = false
+                            (context as? Activity)?.recreate()
+                        }, modifier = Modifier.fillMaxWidth()) {
+                            Text(if (code == current) "$label ✓" else label)
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { languageDialog = false }) { Text(stringResource(R.string.language_close)) }
+            },
+        )
     }
 }
 

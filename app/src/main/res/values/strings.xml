@@ -1,3 +1,14 @@
 <resources>
     <string name="app_name">La Preperdespensa</string>
+
+    <!-- Selector de idioma -->
+    <string name="language_row">Idioma</string>
+    <string name="language_dialog_title">Idioma de la app</string>
+    <string name="language_close">Cerrar</string>
+    <string name="language_system">Según el sistema</string>
+    <string name="language_es" translatable="false">Español</string>
+    <string name="language_en" translatable="false">English</string>
+    <string name="language_fr" translatable="false">Français</string>
+    <string name="language_de" translatable="false">Deutsch</string>
+    <string name="language_it" translatable="false">Italiano</string>
 </resources>

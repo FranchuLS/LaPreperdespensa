@@ -1,6 +1,7 @@
 package es.lapreperdespensa
 
 import android.Manifest
+import android.content.Context
 import android.os.Build
 import android.os.Bundle
 import android.net.ConnectivityManager
@@ -76,6 +77,10 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.first
 
 class MainActivity : ComponentActivity() {
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(es.lapreperdespensa.i18n.AppLocales.wrap(newBase))
+    }
+
     private val networkCallback = object : ConnectivityManager.NetworkCallback() {
         override fun onAvailable(network: Network) = syncOnWifi()
         override fun onLinkPropertiesChanged(network: Network, linkProperties: LinkProperties) = syncOnWifi()
