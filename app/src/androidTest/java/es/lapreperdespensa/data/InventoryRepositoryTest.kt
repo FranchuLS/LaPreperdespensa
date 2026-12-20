@@ -219,7 +219,8 @@ class InventoryRepositoryTest {
         val before = repository.pendingSyncOperations().size
         runCatching { repository.update(product.id, "Agua mineral", "Garrafa", "Otros", false, "E3", actor) }
         assertEquals(before, repository.pendingSyncOperations().size)
-        assertEquals("E2", repository.products("", "", null, 0).first().single().barcode)
+        assertEquals("E2", repository.activeByBarcode("E2")!!.barcode)
+        assertEquals(1, repository.products("E3", "", null, 0).first().size)
 
         assertFalse(repository.update("missing", "X", "", "Otros", false, null, actor))
         assertTrue(repository.delete(product.id, actor))

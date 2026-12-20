@@ -130,10 +130,16 @@ Decisiones del usuario (20 de diciembre): **0.7.0** reúne tres puntos (recupera
 - `AddScreen` añade el panel **REPOSICIÓN SIN CÓDIGO**: buscador de productos existentes por nombre/descripción/código que, al elegir uno, fija un `replenishTarget`. Guardar llama a `addBatch` sobre ese producto en lugar de crear uno duplicado; los campos de nombre/descripción quedan deshabilitados mientras haya objetivo y el botón pasa a «Guardar reposición».
 - La identificación inequívoca se resuelve **reutilizando el producto existente**: no se inventan identificadores nuevos ni se crea un producto sin código.
 
-### Recuperación del central pendiente (decidida, sin implementar)
+### Recuperación del central (implementada en la rama)
 
-- El nuevo central **arranca vacío y copia todo del cliente primario elegido**; los datos propios del móvil que pasa a ser central se descartan con confirmación explícita.
-- La transferencia es **por Wi-Fi con QR de recuperación sobre el canal TLS** existente, con confirmación en el central de a qué miembro histórico corresponde el móvil antes de aceptar nada.
-- Pendientes: transición de rol cliente→central, QR temporal de recuperación, envío de historial e instantánea, ingest con secuencias nuevas, reset de cursor y `sync_log` en el cliente conservando `events`, avisos de secuencias faltantes y no copiar PIN.
+La transferencia es **por archivo JSON** (decisión del usuario del 20 de diciembre; sustituye a la transferencia por Wi-Fi con QR y anula el flujo «nuevo central vacío que copia del primario»):
+
+- **Exportar**: desde el central, sección «RECUPERACIÓN Y MIGRACIÓN», botón **«Exportar despensa a JSON»** (`JsonExportButton` → `InventoryRepository.exportBundle` → `JsonBackup.toJson`). El archivo lleva **inventario, movimientos (entradas y salidas) y miembros sin PIN, sin salt y sin claves de dispositivo**; cada móvil conserva su PIN local. Formato `preper-export` v1 (`data/JsonBackup.kt`), con límites de tamaño y de registros al parsear.
+- **Importar**: botón **«Importar JSON…»** (`JsonImportButton`) disponible (a) como herramienta suelta en cualquier móvil con la app y (b) dentro del flujo de recuperación. Lee el archivo con `ActivityResultContracts.OpenDocument`, lo parsea y contrasta.
+- **Contraste obligatorio**: `InventoryRepository.detectImportConflicts` compara producto a producto (metadatos y existencias) y detecta además códigos de barras ya ocupados en el móvil (`ConflictKind.SAME_ID` / `BARCODE`). Los movimientos se **unen siempre**: nada local se borra (`eventsOnlyLocal` informa de los que solo existían aquí).
+- **Conflicto de producto → se pregunta al usuario**: por cada producto, diálogo con tres opciones: **conservar el de este móvil** (`LOCAL`), **tomar el del archivo** (`JSON`) o **unir sumando los lotes** (`MERGE`). Si se elige el archivo en un conflicto de código, el código se libera en el producto local y se audita con un evento `EDIT`. Sin resolución indicada se conserva lo local por defecto.
+- **Pasar a ser central**: botón «Pasar a ser central» en `ClientSyncScreen` con confirmación; `SyncSettings.becomeCentral` cambia el rol a `central`, olvida la vinculación (IP, puerto, huella, identidad) y pone el cursor a 0, **conservando inventario, historial y PIN locales**. Después se importa el JSON del central perdido.
+- **Re-vincular**: botón «Re-vincular este móvil» → `SyncSettings.relinkClient` (rol `client_pending`) y de nuevo el flujo de QR; al emparejar, `InventoryRepository.adoptPairedIdentity` limpia `sync_log`, `sync_rejections` y `sync_conflicts` (conservando `events`), reasigna la identidad que el central otorgue y mueve los cambios pendientes a ese actor.
+- **La secuencia `sync_log` solo se importa si el móvil es central**: un cliente mantiene una base limpia y la vuelve a bajar tras re-vincularse.
 
 - `0.7.0` usa `versionCode` 11 y la misma firma estable. **APK de Actions y confirmación del usuario antes de cada merge.**

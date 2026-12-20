@@ -35,7 +35,7 @@ jobs:
           PREPER_TEST_KEY_PASSWORD: ${{ secrets.PREPER_TEST_KEY_PASSWORD }}
         run: |
           chmod +x gradlew
-          ./gradlew :app:assembleDebug :app:testDebugUnitTest --no-daemon
+          ./gradlew :app:assembleDebug :app:testDebugUnitTest :app:compileDebugAndroidTestKotlin --no-daemon
           CERT=$("$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --print-certs app/build/outputs/apk/debug/app-debug.apk | sed -n 's/^Signer #1 certificate SHA-256 digest: //p')
           test "$CERT" = "1e36ddfa8a94519f1b97dc9a4a0c6949aa20a7870c9f6aa16c3a357d2b7535f2" || { echo "Firma inesperada: no se publicará un APK incompatible"; exit 1; }
       - name: Publicar APK de prueba
