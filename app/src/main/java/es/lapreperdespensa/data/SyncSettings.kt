@@ -56,6 +56,34 @@ class SyncSettings(private val context: Context) {
         context.syncDataStore.edit { it[role] = "central" }
     }
 
+    /**
+     * A client becomes the new central after losing the previous one. Local
+     * inventory, movements and PIN are kept; only the pairing with the old
+     * central is forgotten. The JSON of the old central is imported afterwards.
+     */
+    suspend fun becomeCentral() {
+        val current = configuration.first().role
+        require(current == "client" || current == "unconfigured") {
+            "Solo un cliente puede pasar a ser central"
+        }
+        context.syncDataStore.edit {
+            it[role] = "central"
+            it.remove(host)
+            it.remove(port)
+            it.remove(fingerprint)
+            it.remove(memberId)
+            it.remove(memberName)
+            it[cursor] = 0L
+            it.remove(lastSuccess)
+        }
+    }
+
+    /** Send this phone back to the pairing flow keeping all its local data. */
+    suspend fun relinkClient() {
+        require(configuration.first().role == "client") { "Este móvil no está vinculado como cliente" }
+        context.syncDataStore.edit { it[role] = "client_pending" }
+    }
+
     suspend fun setCentralPort(value: Int) {
         require(value in 1024..65535) { "Puerto fuera de rango (1024–65535)" }
         require(configuration.first().role == "central")

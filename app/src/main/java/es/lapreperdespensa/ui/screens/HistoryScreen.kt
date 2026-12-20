@@ -63,6 +63,7 @@ fun HistoryContent(repository: InventoryRepository) {
                         "ADD" -> "NUEVA ENTRADA"
                         "ADD_BATCH" -> "REPOSICIÓN"
                         "SUBTRACT" -> "SALIDA"
+                        "EDIT" -> "EDICIÓN"
                         "EXPIRE" -> "CADUCADO"
                         else -> "ELIMINADO"
                     })

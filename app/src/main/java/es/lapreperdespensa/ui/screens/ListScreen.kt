@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -63,6 +64,7 @@ fun ListScreen(repository: InventoryRepository, actor: Member, mode: String, onH
     var table by remember { mutableStateOf("Inventario") }
     var selected by remember { mutableStateOf<ProductWithQuantity?>(null) }
     var confirm by remember { mutableStateOf(false) }
+    var editing by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf("") }
     val productsFlow = remember(query, type, reserve, page) { repository.products(query, type, reserve, page) }
     val countFlow = remember(query, type, reserve) { repository.count(query, type, reserve) }
@@ -182,6 +184,11 @@ fun ListScreen(repository: InventoryRepository, actor: Member, mode: String, onH
                                 Text("Eliminar producto completo")
                             }
                         }
+                        if (mode == "browse" || mode == "search") {
+                            OutlinedButton(onClick = { editing = true }, shape = FieldShape) {
+                                Text("Editar producto")
+                            }
+                        }
                         TextButton(onClick = { selected = null }) { Text("Cerrar detalle") }
                     }
                 }
@@ -215,6 +222,17 @@ fun ListScreen(repository: InventoryRepository, actor: Member, mode: String, onH
             },
         )
     }
+    if (editing && target != null) {
+        EditProductDialog(
+            repository, target, actor,
+            onDismiss = { editing = false },
+            onSaved = { result ->
+                editing = false
+                selected = null
+                message = result
+            },
+        )
+    }
 }
 
 @Composable
@@ -238,4 +256,78 @@ private fun ProductCard(product: ProductWithQuantity, onClick: () -> Unit) {
             }
         }
     }
+}
+
+/** Metadata only: stock and batches are never touched by an edit. */
+@Composable
+private fun EditProductDialog(
+    repository: InventoryRepository,
+    product: ProductWithQuantity,
+    actor: Member,
+    onDismiss: () -> Unit,
+    onSaved: (String) -> Unit,
+) {
+    var name by remember(product.id) { mutableStateOf(product.name) }
+    var description by remember(product.id) { mutableStateOf(product.description) }
+    var type by remember(product.id) { mutableStateOf(product.type) }
+    var reserve by remember(product.id) { mutableStateOf(product.reserve) }
+    var barcode by remember(product.id) { mutableStateOf(product.barcode ?: "") }
+    var saving by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+    AlertDialog(
+        onDismissRequest = { if (!saving) onDismiss() },
+        title = { Text("Editar «${product.name}»") },
+        text = {
+            Column(
+                Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                Text("Solo cambian los datos del producto; el stock y los lotes no se tocan.",
+                    style = MaterialTheme.typography.bodyMedium, color = Muted)
+                OutlinedTextField(name, { name = it }, label = { Text("Nombre *") },
+                    singleLine = true, shape = FieldShape, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(description, { description = it }, label = { Text("Descripción") },
+                    minLines = 2, shape = FieldShape, modifier = Modifier.fillMaxWidth())
+                Text("CATEGORÍA", style = MaterialTheme.typography.labelSmall, color = Muted)
+                Row(
+                    Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    types.forEach { option ->
+                        PantryFilterChip(option, selected = type == option, onClick = { type = option })
+                    }
+                }
+                Text("TIPO DE INVENTARIO", style = MaterialTheme.typography.labelSmall, color = Muted)
+                Row(
+                    Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    listOf(false to "Diario", true to "Reserva").forEach { (value, label) ->
+                        PantryFilterChip(label, selected = reserve == value, onClick = { reserve = value })
+                    }
+                }
+                OutlinedTextField(barcode, { barcode = it }, label = { Text("Código de barras o QR") },
+                    singleLine = true, shape = FieldShape, modifier = Modifier.fillMaxWidth())
+            }
+        },
+        confirmButton = {
+            TextButton(
+                enabled = !saving && name.isNotBlank(),
+                onClick = {
+                    saving = true
+                    scope.launch {
+                        val result = try {
+                            if (repository.update(product.id, name, description, type, reserve,
+                                    barcode.ifBlank { null }, actor)
+                            ) "Producto actualizado · cambio en el historial"
+                            else "El producto ya no está disponible"
+                        } catch (e: Exception) { "No se pudo guardar: ${e.message}" }
+                        saving = false
+                        onSaved(result)
+                    }
+                },
+            ) { Text("Guardar cambios") }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancelar") } },
+    )
 }
