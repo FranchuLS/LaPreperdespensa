@@ -135,7 +135,7 @@ fun CentralSyncScreen(app: PreperApp, configuration: SyncConfiguration, members:
                     app.centralRuntime.error.value = null
                     ContextCompat.startForegroundService(context, Intent(context, LanCentralService::class.java))
                 }) { Text(stringResource(R.string.sync_start_central)) }
-                if (!failure.isNullOrBlank()) {
+                if (centralStatus.id == R.string.central_open_error || !failure.isNullOrBlank()) {
                     OutlinedButton(onClick = {
                         context.startService(Intent(context, LanCentralService::class.java))
                     }) { Text(stringResource(R.string.sync_retry_port)) }

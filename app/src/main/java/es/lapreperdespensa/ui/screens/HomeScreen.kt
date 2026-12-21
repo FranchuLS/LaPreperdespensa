@@ -174,8 +174,11 @@ fun HomeScreen(repository: InventoryRepository, name: String, role: String, onNa
                     options.forEach { (code, label) ->
                         TextButton(onClick = {
                             AppLocales.setLanguage(context, code)
-                            (context.applicationContext as? es.lapreperdespensa.PreperApp)
-                                ?.syncCoordinator?.resetLocalizedStatus()
+                            (context.applicationContext as? es.lapreperdespensa.PreperApp)?.let { app ->
+                                app.syncCoordinator.resetLocalizedStatus()
+                                // The status itself is a resource; an old exception is not.
+                                app.centralRuntime.error.value = null
+                            }
                             languageDialog = false
                             (context as? Activity)?.recreate()
                         }, modifier = Modifier.fillMaxWidth()) {
