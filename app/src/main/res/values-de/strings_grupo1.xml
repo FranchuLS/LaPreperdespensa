@@ -1,0 +1,128 @@
+<resources>
+    <!-- Splash / arranque (MainActivity) -->
+    <string name="splash_loading_inventory">Inventar wird geladen…</string>
+    <string name="splash_loading_config">Konfiguration wird geladen…</string>
+    <string name="splash_welcome_animation">Willkommensanimation</string>
+    <string name="splash_tagline">DEIN ZUHAUSE, IN ORDNUNG</string>
+    <string name="splash_brand_title" translatable="false">La preperdespensa</string>
+    <string name="splash_subtitle">Ein Ort für alles, was wichtig ist.</string>
+
+    <!-- Home -->
+    <string name="home_brand_label" translatable="false">LA PREPERDESPENSA</string>
+    <string name="home_subtitle">Dein Haushaltsinventar</string>
+    <string name="home_role_central">ZENTRALE</string>
+    <string name="home_role_client">CLIENT</string>
+    <string name="home_greeting">HALLO, %1$s</string>
+    <string name="home_headline">Alles an\nseinem Platz.</string>
+    <string name="home_products_count">%1$d Produkte in deiner Vorratskammer</string>
+    <string name="home_section_today">Was machen wir heute?</string>
+    <string name="home_section_today_caption">Deine Vorräte immer unter Kontrolle.</string>
+    <string name="home_action_add">Produkt hinzufügen</string>
+    <string name="home_tile_subtract_title">Menge\nentnehmen</string>
+    <string name="home_tile_subtract_caption">ENTNAHME ERFASSEN</string>
+    <string name="home_tile_search_title">Produkt\nsuchen</string>
+    <string name="home_tile_search_caption">FINDEN</string>
+    <string name="home_tile_browse_title">Inventar\nanzeigen</string>
+    <string name="home_tile_browse_caption">ERKUNDEN</string>
+    <string name="home_tile_delete_title">Produkt\nlöschen</string>
+    <string name="home_tile_delete_caption">VERWALTEN</string>
+    <string name="home_section_space">Dein Bereich</string>
+    <string name="home_section_space_caption">Aktivität und Haushaltsmitglieder.</string>
+    <string name="home_sync_status">%1$d ausstehende Änderungen · %2$d Konflikte. Die lokale Menge kann bis zur Synchronisierung variieren.</string>
+    <string name="home_util_alerts">Warnungen · %1$d Chargen</string>
+    <string name="home_util_history">Bewegungsverlauf</string>
+    <string name="home_util_members">Haushaltsmitglieder</string>
+    <string name="home_util_sync">Haushaltssynchronisierung</string>
+    <string name="home_util_logout">Abmelden</string>
+    <string name="home_language_selected">%1$s ✓</string>
+
+    <!-- Auth -->
+    <string name="auth_welcome_pill">WILLKOMMEN ZUHAUSE</string>
+    <string name="auth_headline">Deine Vorräte,\nin guten Händen.</string>
+    <string name="auth_intro_first">Bereite dein Inventar vor, indem du dein erstes Profil erstellst.</string>
+    <string name="auth_intro_login">Alles ist bereit. Melde dich mit deiner PIN an.</string>
+    <string name="auth_form_create_title">Profil erstellen</string>
+    <string name="auth_form_login_title">Anmelden</string>
+    <string name="auth_name_label">Dein Name</string>
+    <string name="auth_pin_label">PIN · 4 bis 8 Ziffern</string>
+    <string name="auth_action_create">Mein Profil erstellen</string>
+    <string name="auth_action_login">Meine Vorräte öffnen</string>
+    <string name="auth_error_credentials">Name oder PIN falsch</string>
+    <string name="auth_error_generic">Anmeldung nicht möglich</string>
+    <string name="auth_pin_hint">Deine PIN ist auf diesem Telefon gespeichert. Öffne Synchronisierung, um den Status deines Haushalts zu sehen.</string>
+
+    <!-- Members -->
+    <string name="members_title">Mitglieder</string>
+    <string name="members_subtitle">ZUHAUSE / PERSONEN</string>
+    <string name="members_section_title">Das Haushaltsteam</string>
+    <string name="members_section_caption">Jede Bewegung ist einer Person zugeordnet.</string>
+    <string name="members_count">%1$d MITGLIEDER</string>
+    <string name="members_item_name">• %1$s</string>
+    <string name="members_add_member">Mitglied hinzufügen</string>
+    <string name="members_pin_note">Die PIN wird von jedem Mitglied nach der Kopplung auf seinem eigenen Mobiltelefon gewählt.</string>
+    <string name="members_name_label">Name</string>
+    <string name="members_created_message">Profil erstellt; du kannst das Telefon dieser Person jetzt koppeln</string>
+    <string name="members_error_generic">Konnte nicht erstellt werden</string>
+
+    <!-- Alerts -->
+    <string name="alerts_title">Warnungen</string>
+    <string name="alerts_subtitle">Speisekammer / Ablaufdatum</string>
+    <string name="alerts_section_title">Zeit zu handeln</string>
+    <string name="alerts_section_caption">Chargen, die in den nächsten 30 Tagen ablaufen.</string>
+    <string name="alerts_empty_title">Alles in Ordnung</string>
+    <string name="alerts_empty_body">Keine Chargen laufen bald ab.</string>
+    <string name="alerts_level_count">%1$s · %2$d CHARGEN</string>
+    <string name="alerts_level_yellow">GELB · 30 TAGE</string>
+    <string name="alerts_level_orange">ORANGE · 15 TAGE</string>
+    <string name="alerts_level_red">ROT · 7 TAGE</string>
+    <string name="alerts_level_purple">LILA · 2 TAGE</string>
+    <string name="alerts_batch_line">%1$d Stk. · Läuft %2$s ab</string>
+    <string name="alerts_remaining_today">HEUTE</string>
+    <string name="alerts_remaining_days">%1$d TAGE</string>
+    <string name="alerts_footer">Jede Charge wird am Tag nach ihrem Ablauf aus dem Bestand entfernt. Der Vorgang bleibt im Verlauf erhalten.</string>
+
+    <!-- Deleted -->
+    <string name="deleted_section_title">Gelöschte Produkte</string>
+    <string name="deleted_section_caption">Beim Entfernen eines Produkts bleibt der Verlauf erhalten.</string>
+    <string name="deleted_page_info">%1$d PRODUKTE · SEITE %2$d</string>
+    <string name="deleted_empty">Es sind noch keine entfernten Produkte vorhanden.</string>
+    <string name="deleted_pill">GELÖSCHT</string>
+    <string name="deleted_item_info">%1$s · %2$s</string>
+    <string name="deleted_barcode">Code: %1$s</string>
+    <string name="deleted_barcode_none">Kein Code</string>
+    <string name="deleted_removed_by">Entfernt von %1$s · %2$s</string>
+    <string name="deleted_prev">Zurück</string>
+    <string name="deleted_next">Weiter</string>
+
+    <!-- History -->
+    <string name="history_title">Verlauf</string>
+    <string name="history_subtitle">Speisekammer / Aktivität</string>
+    <string name="history_section_title">Jede Änderung zählt</string>
+    <string name="history_section_caption">Bewegungen der letzten zwei Monate.</string>
+    <string name="history_audit_note">Frühere Ereignisse bleiben zur Prüfung erhalten, werden hier jedoch nicht angezeigt.</string>
+    <string name="history_page_info">BEWEGUNGEN · SEITE %1$d</string>
+    <string name="history_empty">Noch keine Bewegungen aufgezeichnet.</string>
+    <string name="history_action_add">NEUER EINTRAG</string>
+    <string name="history_action_add_batch">AUFFÜLLUNG</string>
+    <string name="history_action_subtract">ENTNAHME</string>
+    <string name="history_action_edit">BEARBEITUNG</string>
+    <string name="history_action_expire">VERFALLEN</string>
+    <string name="history_action_delete">GELÖSCHT</string>
+    <string name="history_pending">Bis zur Bestätigung durch die Zentrale</string>
+    <string name="history_conflict">KONFLIKT · %1$s. Diese Bewegung wurde nicht auf der Zentrale angewendet.</string>
+    <string name="history_delta_line">%1$s%2$d Stk. · %3$s</string>
+    <string name="history_expired_detail">Abgelaufen am %1$s · %2$d Einheiten entfernt</string>
+    <string name="history_product_detail">%1$s · %2$s · %3$s</string>
+    <string name="history_system_actor">System</string>
+    <string name="history_prev">Zurück</string>
+    <string name="history_next">Weiter</string>
+
+    <!-- Scan (BarcodeScanner) -->
+    <string name="scan_hint">Auf Barcode oder QR-Code richten</string>
+    <string name="scan_permission_rationale">Kameraerlaubnis erforderlich. Sie können den Code auch manuell eingeben.</string>
+    <string name="scan_allow_camera">Kamera erlauben</string>
+    <string name="scan_back">Zurück</string>
+
+    <!-- Componentes comunes (PantryUi) -->
+    <string name="ui_back_to_menu">Zurück zum Menü</string>
+</resources>

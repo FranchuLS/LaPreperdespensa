@@ -1,0 +1,128 @@
+<resources>
+    <!-- Splash / arranque (MainActivity) -->
+    <string name="splash_loading_inventory">Chargement de l’inventaire…</string>
+    <string name="splash_loading_config">Chargement de la configuration…</string>
+    <string name="splash_welcome_animation">Animation de bienvenue</string>
+    <string name="splash_tagline">VOTRE MAISON, EN ORDRE</string>
+    <string name="splash_brand_title" translatable="false">La preperdespensa</string>
+    <string name="splash_subtitle">Un endroit pour tout ce qui compte.</string>
+
+    <!-- Home -->
+    <string name="home_brand_label" translatable="false">LA PREPERDESPENSA</string>
+    <string name="home_subtitle">Votre inventaire domestique</string>
+    <string name="home_role_central">CENTRAL</string>
+    <string name="home_role_client">CLIENT</string>
+    <string name="home_greeting">BONJOUR, %1$s</string>
+    <string name="home_headline">Chaque chose\nà sa place.</string>
+    <string name="home_products_count">%1$d produits dans votre garde-manger</string>
+    <string name="home_section_today">Que faisons-nous aujourd’hui ?</string>
+    <string name="home_section_today_caption">Votre garde-manger, toujours sous contrôle.</string>
+    <string name="home_action_add">Ajouter un produit</string>
+    <string name="home_tile_subtract_title">Retirer\nune quantité</string>
+    <string name="home_tile_subtract_caption">ENREGISTRER UNE SORTIE</string>
+    <string name="home_tile_search_title">Rechercher\nun produit</string>
+    <string name="home_tile_search_caption">TROUVER</string>
+    <string name="home_tile_browse_title">Voir\nl’inventaire</string>
+    <string name="home_tile_browse_caption">EXPLORER</string>
+    <string name="home_tile_delete_title">Supprimer\nun produit</string>
+    <string name="home_tile_delete_caption">GÉRER</string>
+    <string name="home_section_space">Votre espace</string>
+    <string name="home_section_space_caption">Activité et membres du foyer.</string>
+    <string name="home_sync_status">%1$d modifications en attente · %2$d conflits. La quantité locale peut varier jusqu\'à synchronisation.</string>
+    <string name="home_util_alerts">Alertes · %1$d lots</string>
+    <string name="home_util_history">Historique des mouvements</string>
+    <string name="home_util_members">Membres du foyer</string>
+    <string name="home_util_sync">Synchronisation du foyer</string>
+    <string name="home_util_logout">Se déconnecter</string>
+    <string name="home_language_selected">%1$s ✓</string>
+
+    <!-- Auth -->
+    <string name="auth_welcome_pill">BIENVENUE À LA MAISON</string>
+    <string name="auth_headline">Votre garde-manger,\nentre de bonnes mains.</string>
+    <string name="auth_intro_first">Préparez votre inventaire en créant votre premier profil.</string>
+    <string name="auth_intro_login">Tout est prêt. Connectez-vous avec votre code PIN.</string>
+    <string name="auth_form_create_title">Créer un profil</string>
+    <string name="auth_form_login_title">Se connecter</string>
+    <string name="auth_name_label">Votre nom</string>
+    <string name="auth_pin_label">PIN · 4 à 8 chiffres</string>
+    <string name="auth_action_create">Créer mon profil</string>
+    <string name="auth_action_login">Entrer dans mon garde-manger</string>
+    <string name="auth_error_credentials">Nom ou PIN incorrect</string>
+    <string name="auth_error_generic">Connexion impossible</string>
+    <string name="auth_pin_hint">Votre code PIN est enregistré sur ce téléphone. Ouvrez Synchronisation pour voir l\'état de votre foyer.</string>
+
+    <!-- Members -->
+    <string name="members_title">Membres</string>
+    <string name="members_subtitle">ACCUEIL / PERSONNES</string>
+    <string name="members_section_title">L’équipe du foyer</string>
+    <string name="members_section_caption">Chaque mouvement est associé à une personne.</string>
+    <string name="members_count">%1$d MEMBRES</string>
+    <string name="members_item_name">• %1$s</string>
+    <string name="members_add_member">Ajouter un membre</string>
+    <string name="members_pin_note">Le code PIN est choisi par chaque membre sur son propre mobile, après l\'avoir couplé.</string>
+    <string name="members_name_label">Nom</string>
+    <string name="members_created_message">Profil créé ; vous pouvez maintenant associer son téléphone</string>
+    <string name="members_error_generic">Impossible de créer</string>
+
+    <!-- Alerts -->
+    <string name="alerts_title">Alertes</string>
+    <string name="alerts_subtitle">GARDE-MANGER / EXPIRATIONS</string>
+    <string name="alerts_section_title">Il est temps d’agir</string>
+    <string name="alerts_section_caption">Lots arrivant à expiration dans les 30 prochains jours.</string>
+    <string name="alerts_empty_title">Tout va bien</string>
+    <string name="alerts_empty_body">Aucun lot n’arrive bientôt à expiration.</string>
+    <string name="alerts_level_count">%1$s · %2$d LOTS</string>
+    <string name="alerts_level_yellow">JAUNE · 30 JOURS</string>
+    <string name="alerts_level_orange">ORANGE · 15 JOURS</string>
+    <string name="alerts_level_red">ROUGE · 7 JOURS</string>
+    <string name="alerts_level_purple">VIOLET · 2 JOURS</string>
+    <string name="alerts_batch_line">%1$d unités · Expire le %2$s</string>
+    <string name="alerts_remaining_today">AUJOURD\'HUI</string>
+    <string name="alerts_remaining_days">%1$d JOURS</string>
+    <string name="alerts_footer">Chaque lot est retiré du stock le lendemain de sa péremption. Le mouvement reste dans l\'historique.</string>
+
+    <!-- Deleted -->
+    <string name="deleted_section_title">Produits supprimés</string>
+    <string name="deleted_section_caption">L\'historique n\'est pas supprimé lorsque vous retirez un produit.</string>
+    <string name="deleted_page_info">%1$d PRODUITS · PAGE %2$d</string>
+    <string name="deleted_empty">Il n\'y a pas encore de produits supprimés.</string>
+    <string name="deleted_pill">SUPPRIMÉ</string>
+    <string name="deleted_item_info">%1$s · %2$s</string>
+    <string name="deleted_barcode">Code : %1$s</string>
+    <string name="deleted_barcode_none">Aucun code</string>
+    <string name="deleted_removed_by">Supprimé par %1$s · %2$s</string>
+    <string name="deleted_prev">Précédent</string>
+    <string name="deleted_next">Suivant</string>
+
+    <!-- History -->
+    <string name="history_title">Historique</string>
+    <string name="history_subtitle">GARDE-MANGER / ACTIVITÉ</string>
+    <string name="history_section_title">Chaque changement compte</string>
+    <string name="history_section_caption">Mouvements des deux derniers mois.</string>
+    <string name="history_audit_note">Les événements précédents sont conservés pour l\'audit, mais ne sont pas affichés ici.</string>
+    <string name="history_page_info">MOUVEMENTS · PAGE %1$d</string>
+    <string name="history_empty">Aucun mouvement enregistré.</string>
+    <string name="history_action_add">NOUVELLE ENTRÉE</string>
+    <string name="history_action_add_batch">RÉAPPROVISIONNEMENT</string>
+    <string name="history_action_subtract">SORTIE</string>
+    <string name="history_action_edit">ÉDITION</string>
+    <string name="history_action_expire">PÉRIMÉ</string>
+    <string name="history_action_delete">SUPPRIMÉ</string>
+    <string name="history_pending">EN ATTENTE DE CONFIRMATION DE LA CENTRALE</string>
+    <string name="history_conflict">CONFLIT · %1$s. Ce mouvement n\'a pas été appliqué sur le central.</string>
+    <string name="history_delta_line">%1$s%2$d unités · %3$s</string>
+    <string name="history_expired_detail">Périmé le %1$s · %2$d unités retirées</string>
+    <string name="history_product_detail">%1$s · %2$s · %3$s</string>
+    <string name="history_system_actor">Système</string>
+    <string name="history_prev">Précédent</string>
+    <string name="history_next">Suivant</string>
+
+    <!-- Scan (BarcodeScanner) -->
+    <string name="scan_hint">Pointez vers un code-barres ou QR</string>
+    <string name="scan_permission_rationale">Autorisation de la caméra requise. Vous pouvez également saisir le code à la main.</string>
+    <string name="scan_allow_camera">Autoriser la caméra</string>
+    <string name="scan_back">Retour</string>
+
+    <!-- Componentes comunes (PantryUi) -->
+    <string name="ui_back_to_menu">Retour au menu</string>
+</resources>

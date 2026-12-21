@@ -1,92 +1,16 @@
 <resources>
+    <string name="app_name" translatable="false">La Preperdespensa</string>
+
+    <!-- Selector de idioma -->
     <string name="language_row">Idioma</string>
     <string name="language_dialog_title">Idioma da aplicación</string>
     <string name="language_close">Pechar</string>
     <string name="language_system">Idioma do sistema</string>
-    <string name="splash_loading_inventory">Cargando inventario…</string>
-    <string name="splash_loading_config">Cargando configuración…</string>
-    <string name="splash_tagline">A TÚA CASA, EN ORDE</string>
-    <string name="splash_subtitle">Un lugar para todo o que importa.</string>
-    <string name="home_subtitle">O teu inventario da casa</string>
-    <string name="home_role_central">CENTRAL</string>
-    <string name="home_role_client">CLIENTE</string>
-    <string name="home_greeting">OLA, %1$s</string>
-    <string name="home_headline">Todo no\nseu sitio.</string>
-    <string name="home_products_count">%1$d produtos na túa despensa</string>
-    <string name="home_section_today">Que facemos hoxe?</string>
-    <string name="home_section_today_caption">A túa despensa, sempre baixo control.</string>
-    <string name="home_action_add">Engadir produto</string>
-    <string name="home_tile_subtract_title">Restar\ncantidade</string>
-    <string name="home_tile_search_title">Buscar\nproduto</string>
-    <string name="home_tile_browse_title">Ver\ninventario</string>
-    <string name="home_tile_delete_title">Eliminar\nproduto</string>
-    <string name="home_section_space">O teu espazo</string>
-    <string name="home_section_space_caption">Actividade e membros do fogar.</string>
-    <string name="home_util_alerts">Alertas · %1$d lotes</string>
-    <string name="home_util_history">Historial de movementos</string>
-    <string name="home_util_members">Membros da casa</string>
-    <string name="home_util_sync">Sincronización doméstica</string>
-    <string name="home_util_logout">Pechar sesión</string>
-    <string name="auth_welcome_pill">BENVIDO Á CASA</string>
-    <string name="auth_headline">A túa despensa,\nen boas mans.</string>
-    <string name="auth_intro_first">Prepara o inventario creando o teu primeiro perfil.</string>
-    <string name="auth_intro_login">Todo listo. Accede co teu PIN.</string>
-    <string name="auth_form_create_title">Crear perfil</string>
-    <string name="auth_form_login_title">Iniciar sesión</string>
-    <string name="auth_name_label">O teu nome</string>
-    <string name="auth_pin_label">PIN · de 4 a 8 cifras</string>
-    <string name="auth_action_create">Crear o meu perfil</string>
-    <string name="auth_action_login">Entrar na miña despensa</string>
-    <string name="auth_error_credentials">Nome ou PIN incorrecto</string>
-    <string name="auth_error_generic">Non se puido acceder</string>
-    <string name="members_title">Membros</string>
-    <string name="members_section_title">O equipo da casa</string>
-    <string name="members_section_caption">Cada movemento queda asociado a unha persoa.</string>
-    <string name="members_add_member">Engadir membro</string>
-    <string name="members_name_label">Nome</string>
-    <string name="alerts_title">Alertas</string>
-    <string name="alerts_section_title">É tempo de actuar</string>
-    <string name="alerts_section_caption">Lotes que caducan nos próximos 30 días.</string>
-    <string name="alerts_empty_title">Todo ao día</string>
-    <string name="alerts_empty_body">Non hai lotes próximos a caducar.</string>
-    <string name="deleted_section_title">Produtos eliminados</string>
-    <string name="history_title">Historial</string>
-    <string name="history_section_title">Cada cambio conta</string>
-    <string name="history_empty">Aínda non hai movementos rexistrados.</string>
-    <string name="scan_hint">Apunta ao código de barras ou QR</string>
-    <string name="scan_allow_camera">Permitir cámara</string>
-    <string name="scan_back">Volver</string>
-    <string name="add_page_title">Engadir produto</string>
-    <string name="add_section_title">Nova entrada</string>
-    <string name="add_section_subtitle">Organiza o que tes na casa, lote a lote.</string>
-    <string name="add_scan_button">Escanear código de barras ou QR</string>
-    <string name="add_field_name">Nome do produto *</string>
-    <string name="add_field_description">Descrición</string>
-    <string name="add_field_quantity">Unidades *</string>
-    <string name="add_type_heading">Tipo de produto</string>
-    <string name="add_reserve_heading">Reserva de emerxencia</string>
-    <string name="add_field_barcode">Código de barras ou QR</string>
-    <string name="add_expiry_heading">Caducidade do lote</string>
-    <string name="add_no_expiry_date">Sen data de caducidade</string>
-    <string name="add_pick_date">Escoller data</string>
-    <string name="add_save_pantry">Gardar na despensa</string>
-    <string name="list_title_subtract">Restar cantidade</string>
-    <string name="list_title_delete">Eliminar produto</string>
-    <string name="list_title_search">Buscar produto</string>
-    <string name="list_title_inventory">O teu inventario</string>
-    <string name="list_search_hint">Busca por nome, descrición ou código.</string>
-    <string name="list_search_label">Buscar produto</string>
-    <string name="list_all_categories">Todas</string>
-    <string name="list_reserve_daily">Diario</string>
-    <string name="list_reserve_emergency">Reserva</string>
-    <string name="list_empty_title">Aquí aínda non hai nada</string>
-    <string name="list_empty_text">Proba outra busca ou engade un produto desde o menú.</string>
-    <string name="list_edit">Editar produto</string>
-    <string name="list_close_detail">Pechar detalles</string>
-    <string name="list_confirm_title">Confirmar operación</string>
-    <string name="list_confirm_yes">Si, confirmar</string>
-    <string name="list_confirm_no">Non, escoller outro</string>
-    <string name="list_cancel">Cancelar</string>
-    <string name="list_save_changes">Gardar cambios</string>
-    <string name="ui_back_to_menu">Volver ao menú</string>
+    <string name="language_es" translatable="false">Español</string>
+    <string name="language_en" translatable="false">English</string>
+    <string name="language_fr" translatable="false">Français</string>
+    <string name="language_de" translatable="false">Deutsch</string>
+    <string name="language_it" translatable="false">Italiano</string>
+    <string name="language_pt" translatable="false">Português</string>
+    <string name="language_gl" translatable="false">Galego</string>
 </resources>

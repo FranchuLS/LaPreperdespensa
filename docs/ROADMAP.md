@@ -21,6 +21,9 @@ columnas, acciones y demás identificadores de Room permanecen en inglés y no s
 traducen: son parte del contrato técnico y de las migraciones.
 Los nombres y descripciones introducidos por las personas tampoco se traducen;
 las categorías antiguas conservan su valor persistido y se localizan al mostrarlas.
-`ResourceCoverageTest` comprueba igualdad de claves y parámetros de formato en
-los siete idiomas. La publicación de 0.8.0 permanece sujeta a prueba del APK de
-Actions y confirmación del usuario antes de cualquier merge.
+Cada idioma reproduce exactamente `strings.xml`, `strings_grupo1.xml`,
+`strings_grupo2.xml` y `strings_grupo3.xml` del castellano: secciones, orden de
+las claves y atributos. `ResourceCoverageTest` comprueba esa estructura, la
+igualdad de claves y los parámetros de formato. La publicación de 0.8.0
+permanece sujeta a prueba del APK de Actions y confirmación del usuario antes
+de cualquier merge.

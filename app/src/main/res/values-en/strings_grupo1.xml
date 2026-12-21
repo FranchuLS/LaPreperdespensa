@@ -1,0 +1,128 @@
+<resources>
+    <!-- Splash / arranque (MainActivity) -->
+    <string name="splash_loading_inventory">Loading inventory…</string>
+    <string name="splash_loading_config">Loading configuration…</string>
+    <string name="splash_welcome_animation">Welcome animation</string>
+    <string name="splash_tagline">YOUR HOME, IN ORDER</string>
+    <string name="splash_brand_title" translatable="false">La preperdespensa</string>
+    <string name="splash_subtitle">A place for everything that matters.</string>
+
+    <!-- Home -->
+    <string name="home_brand_label" translatable="false">LA PREPERDESPENSA</string>
+    <string name="home_subtitle">Your home inventory</string>
+    <string name="home_role_central">CENTRAL</string>
+    <string name="home_role_client">CLIENT</string>
+    <string name="home_greeting">HELLO, %1$s</string>
+    <string name="home_headline">Everything in\nits place.</string>
+    <string name="home_products_count">%1$d products in your pantry</string>
+    <string name="home_section_today">What shall we do today?</string>
+    <string name="home_section_today_caption">Your pantry, always under control.</string>
+    <string name="home_action_add">Add a product</string>
+    <string name="home_tile_subtract_title">Remove\nquantity</string>
+    <string name="home_tile_subtract_caption">RECORD OUTGOING</string>
+    <string name="home_tile_search_title">Search\nproduct</string>
+    <string name="home_tile_search_caption">FIND</string>
+    <string name="home_tile_browse_title">View\ninventory</string>
+    <string name="home_tile_browse_caption">BROWSE</string>
+    <string name="home_tile_delete_title">Delete\nproduct</string>
+    <string name="home_tile_delete_caption">MANAGE</string>
+    <string name="home_section_space">Your space</string>
+    <string name="home_section_space_caption">Activity and household members.</string>
+    <string name="home_sync_status">%1$d pending changes · %2$d conflicts. Local quantity may vary until synchronization.</string>
+    <string name="home_util_alerts">Alerts · %1$d batches</string>
+    <string name="home_util_history">Movement history</string>
+    <string name="home_util_members">Household members</string>
+    <string name="home_util_sync">Household synchronization</string>
+    <string name="home_util_logout">Log out</string>
+    <string name="home_language_selected">%1$s ✓</string>
+
+    <!-- Auth -->
+    <string name="auth_welcome_pill">WELCOME HOME</string>
+    <string name="auth_headline">Your pantry,\nin good hands.</string>
+    <string name="auth_intro_first">Prepare your inventory by creating your first profile.</string>
+    <string name="auth_intro_login">Everything is ready. Sign in with your PIN.</string>
+    <string name="auth_form_create_title">Create profile</string>
+    <string name="auth_form_login_title">Sign in</string>
+    <string name="auth_name_label">Your name</string>
+    <string name="auth_pin_label">PIN · 4 to 8 digits</string>
+    <string name="auth_action_create">Create my profile</string>
+    <string name="auth_action_login">Enter my pantry</string>
+    <string name="auth_error_credentials">Incorrect name or PIN</string>
+    <string name="auth_error_generic">Could not sign in</string>
+    <string name="auth_pin_hint">Your PIN is stored on this phone. Open Synchronization to see your household status.</string>
+
+    <!-- Members -->
+    <string name="members_title">Members</string>
+    <string name="members_subtitle">HOME / PEOPLE</string>
+    <string name="members_section_title">The household team</string>
+    <string name="members_section_caption">Every movement is linked to a person.</string>
+    <string name="members_count">%1$d MEMBERS</string>
+    <string name="members_item_name">• %1$s</string>
+    <string name="members_add_member">Add member</string>
+    <string name="members_pin_note">Each member chooses their PIN on their own phone after pairing.</string>
+    <string name="members_name_label">Name</string>
+    <string name="members_created_message">Created identity; you can now pair your mobile</string>
+    <string name="members_error_generic">Could not create</string>
+
+    <!-- Alerts -->
+    <string name="alerts_title">Alerts</string>
+    <string name="alerts_subtitle">PANTRY / EXPIRY DATES</string>
+    <string name="alerts_section_title">Time to act</string>
+    <string name="alerts_section_caption">Batches expiring within the next 30 days.</string>
+    <string name="alerts_empty_title">All clear</string>
+    <string name="alerts_empty_body">No batches are close to expiring.</string>
+    <string name="alerts_level_count">%1$s · %2$d LOTS</string>
+    <string name="alerts_level_yellow">YELLOW · 30 DAYS</string>
+    <string name="alerts_level_orange">ORANGE · 15 DAYS</string>
+    <string name="alerts_level_red">RED · 7 DAYS</string>
+    <string name="alerts_level_purple">PURPLE · 2 DAYS</string>
+    <string name="alerts_batch_line">%1$d units · Expires %2$s</string>
+    <string name="alerts_remaining_today">TODAY</string>
+    <string name="alerts_remaining_days">%1$d DAYS</string>
+    <string name="alerts_footer">Each lot is removed from stock the day after expiration. The movement remains in history.</string>
+
+    <!-- Deleted -->
+    <string name="deleted_section_title">Deleted products</string>
+    <string name="deleted_section_caption">History is not deleted when a product is removed.</string>
+    <string name="deleted_page_info">%1$d PRODUCTS · PAGE %2$d</string>
+    <string name="deleted_empty">No products have been deleted yet.</string>
+    <string name="deleted_pill">DELETED</string>
+    <string name="deleted_item_info">%1$s · %2$s</string>
+    <string name="deleted_barcode">Code: %1$s</string>
+    <string name="deleted_barcode_none">No code</string>
+    <string name="deleted_removed_by">Deleted by %1$s · %2$s</string>
+    <string name="deleted_prev">Previous</string>
+    <string name="deleted_next">Next</string>
+
+    <!-- History -->
+    <string name="history_title">History</string>
+    <string name="history_subtitle">PANTRY / ACTIVITY</string>
+    <string name="history_section_title">Every change counts</string>
+    <string name="history_section_caption">Movements from the last two months.</string>
+    <string name="history_audit_note">Older events are kept for auditing, but are not shown here.</string>
+    <string name="history_page_info">MOVEMENTS · PAGE %1$d</string>
+    <string name="history_empty">No movements recorded yet.</string>
+    <string name="history_action_add">NEW ENTRY</string>
+    <string name="history_action_add_batch">RESTOCK</string>
+    <string name="history_action_subtract">OUTGOING</string>
+    <string name="history_action_edit">EDIT</string>
+    <string name="history_action_expire">EXPIRED</string>
+    <string name="history_action_delete">DELETED</string>
+    <string name="history_pending">AWAITING CENTRAL CONFIRMATION</string>
+    <string name="history_conflict">CONFLICT · %1$s. This movement was not applied on the central.</string>
+    <string name="history_delta_line">%1$s%2$d units · %3$s</string>
+    <string name="history_expired_detail">Expired on %1$s · %2$d units removed</string>
+    <string name="history_product_detail">%1$s · %2$s · %3$s</string>
+    <string name="history_system_actor">System</string>
+    <string name="history_prev">Previous</string>
+    <string name="history_next">Next</string>
+
+    <!-- Scan (BarcodeScanner) -->
+    <string name="scan_hint">Point at a barcode or QR code</string>
+    <string name="scan_permission_rationale">Camera permission required. You can also enter the code by hand.</string>
+    <string name="scan_allow_camera">Allow camera</string>
+    <string name="scan_back">Back</string>
+
+    <!-- Componentes comunes (PantryUi) -->
+    <string name="ui_back_to_menu">Back to menu</string>
+</resources>
