@@ -6,7 +6,7 @@
     <string name="type_other">Outros</string>
     <string name="list_tab_inventory">Inventario</string>
     <string name="list_tab_history">Movementos</string>
-    <string name="list_tab_deleted">Eliminado</string>
+    <string name="list_tab_deleted">Eliminados</string>
     <!-- AddScreen -->
     <string name="add_page_title">Engadir produto</string>
     <string name="add_breadcrumb">INVENTARIO / NOVA ENTRADA</string>
@@ -47,7 +47,7 @@
     <string name="add_msg_save_failed">Non se puido gardar</string>
     <string name="add_msg_unit_added">Engadiuse 1 unidade ao lote %1$s</string>
     <string name="add_msg_batch_gone">O produto ou o lote xa non está dispoñible</string>
-    <string name="add_batch_line">%1$s · %2$d pezas. · %3$s</string>
+    <string name="add_batch_line">%1$s · %2$d unidades · %3$s</string>
     <string name="add_no_expiry">Sen caducidade</string>
     <string name="add_no_expiry_lower">sen caducidade</string>
     <string name="add_dialog_have_title">Xa tes «%1$s»</string>
@@ -78,7 +78,7 @@
     <string name="list_heading_find_anything">Busca o que necesitas</string>
     <string name="list_search_hint">Busca por nome, descrición ou código.</string>
     <string name="list_search_label">Buscar produto</string>
-    <string name="list_scan_button">"Escanear código ou QR"</string>
+    <string name="list_scan_button">Escanear código de barras ou QR</string>
     <string name="list_category_label">CATEGORÍA</string>
     <string name="list_all_categories">Todas</string>
     <string name="list_reserve_all">Todos</string>
@@ -93,15 +93,15 @@
     <string name="list_no_description">Sen descrición</string>
     <string name="list_barcode_line">Código: %1$s</string>
     <string name="list_no_barcode">Sen código</string>
-    <string name="list_stock_line">%1$d unidades %2$s</string>
-    <string name="list_batch_line">Lote %1$s · %2$d pezas. · %3$s</string>
+    <string name="list_stock_line">%1$d unidades · %2$s</string>
+    <string name="list_batch_line">Lote %1$s · %2$d unidades · %3$s</string>
     <string name="list_no_expiry">Sen data</string>
     <string name="list_subtract_one">Resta 1 unidade</string>
     <string name="list_delete_full">Eliminar todo o produto</string>
     <string name="list_edit">Editar produto</string>
     <string name="list_close_detail">Pechar detalles</string>
     <string name="list_confirm_title">Confirmar operación</string>
-    <string name="list_confirm_delete">Queres eliminar “%1$s” por completo? Permanecerá na historia.</string>
+    <string name="list_confirm_delete">Queres eliminar “%1$s” por completo? Permanecerá no historial.</string>
     <string name="list_confirm_subtract">Restar unha unidade de “%1$s” (o lote que caduca primeiro)?</string>
     <string name="list_msg_saved">Cambio gardado no historial</string>
     <string name="list_msg_no_stock">O produto xa non está en stock ou foi eliminado</string>
@@ -110,7 +110,7 @@
     <string name="list_confirm_no">Non, escoller outro</string>
     <string name="list_pill_reserve">RESERVA</string>
     <string name="list_pill_daily">DIARIO</string>
-    <string name="list_uds">Ti.</string>
+    <string name="list_uds">uds.</string>
     <string name="list_edit_title">Editar «%1$s»</string>
     <string name="list_edit_note">Só cambian os datos do produto; o stock e os lotes non se tocan.</string>
     <string name="list_field_name">Nome *</string>

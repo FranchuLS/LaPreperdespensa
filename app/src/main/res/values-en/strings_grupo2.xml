@@ -6,7 +6,7 @@
     <string name="type_other">Others</string>
     <string name="list_tab_inventory">Inventory</string>
     <string name="list_tab_history">Movements</string>
-    <string name="list_tab_deleted">Eliminated</string>
+    <string name="list_tab_deleted">Deleted</string>
     <!-- AddScreen -->
     <string name="add_page_title">Add product</string>
     <string name="add_breadcrumb">INVENTORY / NEW ENTRY</string>
@@ -69,7 +69,7 @@
     <string name="list_title_search">Search product</string>
     <string name="list_title_inventory">Your inventory</string>
     <string name="list_section_subtract">OUTGOING</string>
-    <string name="list_section_delete">ELIMINATE</string>
+    <string name="list_section_delete">DELETE</string>
     <string name="list_section_search">SEARCH</string>
     <string name="list_section_inventory">INVENTORY</string>
     <string name="list_breadcrumb">PANTRY / %1$s</string>
