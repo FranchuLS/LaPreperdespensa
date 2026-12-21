@@ -1,5 +1,8 @@
 package es.lapreperdespensa
 
+import androidx.compose.ui.res.stringResource
+import es.lapreperdespensa.R
+
 import android.Manifest
 import android.content.Context
 import android.os.Build
@@ -166,9 +169,9 @@ private fun Root(app: PreperApp, openAlerts: Boolean, onRequestNotifications: ()
     if (splash) {
         Splash()
     } else if (!state.ready) {
-        Text("Cargando inventario…", modifier = Modifier.padding(24.dp))
+        Text(stringResource(R.string.splash_loading_inventory), modifier = Modifier.padding(24.dp))
     } else if (configuration == null) {
-        Text("Cargando configuración…", modifier = Modifier.padding(24.dp))
+        Text(stringResource(R.string.splash_loading_config), modifier = Modifier.padding(24.dp))
     } else if (configuration!!.role == "unconfigured") {
         ChooseSyncRole(app, state.members)
     } else if (configuration!!.role == "client_pending") {
@@ -247,17 +250,17 @@ private fun Splash() {
             AsyncImage(
                 model = ImageRequest.Builder(context).data(R.raw.splash).build(),
                 imageLoader = loader,
-                contentDescription = "Animación de bienvenida",
+                contentDescription = stringResource(R.string.splash_welcome_animation),
                 contentScale = ContentScale.Fit,
                 modifier = Modifier.size(248.dp),
             )
         }
         Spacer(Modifier.height(30.dp))
-        LabelPill("TU HOGAR, EN ORDEN")
+        LabelPill(stringResource(R.string.splash_tagline))
         Spacer(Modifier.height(12.dp))
-        Text("La preperdespensa", style = MaterialTheme.typography.headlineMedium,
+        Text(stringResource(R.string.home_brand_label), style = MaterialTheme.typography.headlineMedium,
             color = Forest, textAlign = TextAlign.Center)
-        Text("Un lugar para todo lo que importa.", style = MaterialTheme.typography.bodyMedium,
+        Text(stringResource(R.string.splash_subtitle), style = MaterialTheme.typography.bodyMedium,
             color = Muted, textAlign = TextAlign.Center)
     }
 }

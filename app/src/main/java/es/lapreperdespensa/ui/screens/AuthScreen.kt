@@ -1,5 +1,9 @@
 package es.lapreperdespensa.ui.screens
 
+import androidx.compose.ui.res.stringResource
+import es.lapreperdespensa.R
+import es.lapreperdespensa.i18n.userError
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -28,6 +32,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -46,6 +51,7 @@ import kotlinx.coroutines.launch
 
 @Composable
 fun AuthScreen(session: SessionStore, members: List<Member>) {
+    val context = LocalContext.current
     var name by remember { mutableStateOf("") }
     var pin by remember { mutableStateOf("") }
     var error by remember { mutableStateOf("") }
@@ -61,37 +67,37 @@ fun AuthScreen(session: SessionStore, members: List<Member>) {
             Icon(Icons.Rounded.Inventory2, contentDescription = null, tint = Paper, modifier = Modifier.size(32.dp))
         }
         Spacer(Modifier.height(25.dp))
-        LabelPill("BIENVENIDO A CASA")
+        LabelPill(stringResource(R.string.auth_welcome_pill))
         Spacer(Modifier.height(14.dp))
-        Text("Tu despensa,\nen buenas manos.", style = MaterialTheme.typography.displaySmall)
+        Text(stringResource(R.string.auth_headline), style = MaterialTheme.typography.displaySmall)
         Spacer(Modifier.height(9.dp))
         Text(
-            if (members.isEmpty()) "Prepara el inventario creando tu primer perfil."
-            else "Todo listo para continuar. Accede con tu PIN.",
+            if (members.isEmpty()) stringResource(R.string.auth_intro_first)
+            else stringResource(R.string.auth_intro_login),
             style = MaterialTheme.typography.bodyLarge, color = Muted,
         )
         Spacer(Modifier.height(30.dp))
         SoftPanel(Modifier.fillMaxWidth()) {
             Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                Text(if (members.isEmpty()) "Crear perfil" else "Iniciar sesión", style = MaterialTheme.typography.titleLarge)
+                Text(if (members.isEmpty()) stringResource(R.string.auth_form_create_title) else stringResource(R.string.auth_form_login_title), style = MaterialTheme.typography.titleLarge)
                 OutlinedTextField(
-                    name, { name = it }, label = { Text("Tu nombre") }, singleLine = true,
+                    name, { name = it }, label = { Text(stringResource(R.string.auth_name_label)) }, singleLine = true,
                     shape = FieldShape, modifier = Modifier.fillMaxWidth(),
                 )
                 OutlinedTextField(
-                    pin, { pin = it.filter(Char::isDigit).take(8) }, label = { Text("PIN · 4 a 8 cifras") },
+                    pin, { pin = it.filter(Char::isDigit).take(8) }, label = { Text(stringResource(R.string.auth_pin_label)) },
                     visualTransformation = PasswordVisualTransformation(),
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
                     singleLine = true, shape = FieldShape, modifier = Modifier.fillMaxWidth(),
                 )
                 if (error.isNotBlank()) Text(error, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
-                MainAction(if (members.isEmpty()) "Crear mi perfil" else "Entrar en mi despensa", onClick = {
+                MainAction(if (members.isEmpty()) stringResource(R.string.auth_action_create) else stringResource(R.string.auth_action_login), onClick = {
                     busy = true
                     scope.launch {
                         try {
                             if (members.isEmpty()) session.register(name, pin)
-                            else if (session.login(name, pin) == null) error = "Nombre o PIN incorrecto"
-                        } catch (e: Exception) { error = e.message ?: "No se pudo acceder" }
+                            else if (session.login(name, pin) == null) error = context.getString(R.string.auth_error_credentials)
+                        } catch (e: Exception) { error = context.userError(e, R.string.auth_error_generic) }
                         finally { busy = false; pin = "" }
                     }
                 }, enabled = !busy && name.trim().length >= 2 && pin.length in 4..8)
@@ -99,7 +105,7 @@ fun AuthScreen(session: SessionStore, members: List<Member>) {
         }
         Spacer(Modifier.height(20.dp))
         Text(
-            "Tu PIN se guarda en este móvil. Abre Sincronización para ver el estado de tu hogar.",
+            stringResource(R.string.auth_pin_hint),
             style = MaterialTheme.typography.bodyMedium, color = Muted,
         )
         Spacer(Modifier.height(40.dp))

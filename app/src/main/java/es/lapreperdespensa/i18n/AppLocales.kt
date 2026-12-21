@@ -2,6 +2,7 @@ package es.lapreperdespensa.i18n
 
 import android.content.Context
 import android.content.res.Configuration
+import android.content.res.Resources
 import android.os.LocaleList
 import java.util.Locale
 
@@ -12,11 +13,10 @@ import java.util.Locale
  */
 object AppLocales {
     const val SYSTEM = ""
-    val SUPPORTED = listOf("es", "en", "fr", "de", "it")
+    val SUPPORTED = listOf("es", "en", "fr", "de", "it", "pt", "gl")
 
     private const val PREFS = "app_language"
     private const val KEY_LANGUAGE = "language"
-    private const val KEY_SYSTEM = "system_locales"
 
     private fun prefs(context: Context) = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
@@ -35,13 +35,9 @@ object AppLocales {
     /** Persist the choice and refresh the default locale used by the whole process. */
     fun setLanguage(context: Context, code: String) {
         require(code == SYSTEM || code in SUPPORTED)
-        val editor = prefs(context).edit()
-        if (!prefs(context).contains(KEY_SYSTEM)) {
-            editor.putString(KEY_SYSTEM, LocaleList.getDefault().toLanguageTags())
-        }
-        editor.putString(KEY_LANGUAGE, code).apply()
+        prefs(context).edit().putString(KEY_LANGUAGE, code).apply()
         val target = if (code == SYSTEM) {
-            LocaleList.forLanguageTags(prefs(context).getString(KEY_SYSTEM, "") ?: "")
+            Resources.getSystem().configuration.locales
         } else {
             LocaleList(Locale(code))
         }
@@ -52,5 +48,10 @@ object AppLocales {
         config.setLocales(target)
         @Suppress("DEPRECATION")
         app.resources.updateConfiguration(config, app.resources.displayMetrics)
+    }
+
+    /** Workers and the central service can start without an Activity in this process. */
+    fun applyStoredLanguage(context: Context) {
+        setLanguage(context, language(context))
     }
 }

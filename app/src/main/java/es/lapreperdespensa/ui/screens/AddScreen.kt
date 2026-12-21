@@ -1,5 +1,9 @@
 package es.lapreperdespensa.ui.screens
 
+import androidx.compose.ui.res.stringResource
+import es.lapreperdespensa.R
+import es.lapreperdespensa.i18n.userError
+
 import android.app.DatePickerDialog
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -42,6 +46,7 @@ import es.lapreperdespensa.ui.components.PantryPage
 import es.lapreperdespensa.ui.components.PantryFilterChip
 import es.lapreperdespensa.ui.components.SectionHeading
 import es.lapreperdespensa.ui.components.SoftPanel
+import es.lapreperdespensa.ui.components.productTypeLabel
 import es.lapreperdespensa.ui.theme.Muted
 import es.lapreperdespensa.ui.theme.Forest
 import es.lapreperdespensa.ui.theme.Paper
@@ -56,6 +61,7 @@ val types = listOf("Alimentación", "Limpieza", "Herramienta", "Baterías", "Otr
 
 @Composable
 fun AddScreen(repository: InventoryRepository, actor: Member, onHome: () -> Unit) {
+    val context = LocalContext.current
     var name by remember { mutableStateOf("") }
     var description by remember { mutableStateOf("") }
     var quantity by remember { mutableStateOf("1") }
@@ -74,23 +80,22 @@ fun AddScreen(repository: InventoryRepository, actor: Member, onHome: () -> Unit
     val replenishFlow = remember(replenishQuery) { repository.products(replenishQuery, "", null, 0) }
     val replenishResults by replenishFlow.collectAsStateWithLifecycle(initialValue = emptyList())
     val scope = rememberCoroutineScope()
-    val context = LocalContext.current
     val today = remember { LocalDate.now() }
     fun clearForm() {
         name = ""; description = ""; quantity = "1"; barcode = ""; expiresOn = null
     }
-    PantryPage("Añadir producto", "INVENTARIO / NUEVA ENTRADA", onHome) {
+    PantryPage(stringResource(R.string.add_page_title), stringResource(R.string.add_breadcrumb), onHome) {
         Column(
             Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 22.dp),
             verticalArrangement = Arrangement.spacedBy(18.dp),
         ) {
-            SectionHeading("Nueva entrada", "Organiza lo que tienes en casa, lote a lote.")
+            SectionHeading(stringResource(R.string.add_section_title), stringResource(R.string.add_section_subtitle))
             SoftPanel(Modifier.fillMaxWidth()) {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text("¿Tienes el código a mano?", style = MaterialTheme.typography.titleMedium)
-                    Text("Escanéalo primero para encontrar el producto y sus lotes.",
+                    Text(stringResource(R.string.add_scan_title), style = MaterialTheme.typography.titleMedium)
+                    Text(stringResource(R.string.add_scan_subtitle),
                         style = MaterialTheme.typography.bodyMedium, color = Muted)
-                    OutlinedButton(onClick = { scanner = !scanner }, shape = FieldShape) { Text("Escanear código o QR") }
+                    OutlinedButton(onClick = { scanner = !scanner }, shape = FieldShape) { Text(stringResource(R.string.add_scan_button)) }
                     if (scanner) BarcodeScanner(onResult = { scanned ->
                         barcode = scanned
                         scanner = false
@@ -99,7 +104,7 @@ fun AddScreen(repository: InventoryRepository, actor: Member, onHome: () -> Unit
                             try {
                                 scannedMatch = repository.activeByBarcode(scanned)
                             } catch (e: Exception) {
-                                message = "No se pudo consultar el código: ${e.message}"
+                                message = context.getString(R.string.add_scan_error, context.userError(e, R.string.error_unknown))
                             }
                         }
                     }, onCancel = { scanner = false })
@@ -107,18 +112,18 @@ fun AddScreen(repository: InventoryRepository, actor: Member, onHome: () -> Unit
             }
             SoftPanel(Modifier.fillMaxWidth()) {
                 Column(verticalArrangement = Arrangement.spacedBy(13.dp)) {
-                    LabelPill("REPOSICIÓN SIN CÓDIGO")
-                    Text("¿Ya tienes el producto? Busca por nombre y repon sin crear otro.",
+                    LabelPill(stringResource(R.string.add_replenish_pill))
+                    Text(stringResource(R.string.add_replenish_hint),
                         style = MaterialTheme.typography.bodyMedium, color = Muted)
                     OutlinedTextField(
                         replenishQuery, { replenishQuery = it },
-                        label = { Text("Buscar producto existente") },
+                        label = { Text(stringResource(R.string.add_replenish_search_label)) },
                         leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null) },
                         singleLine = true, shape = FieldShape, modifier = Modifier.fillMaxWidth(),
                     )
                     if (replenishQuery.isNotBlank() && replenishTarget == null) {
                         if (replenishResults.isEmpty()) {
-                            Text("Sin resultados. Si es un producto nuevo, rellena el formulario de abajo.",
+                            Text(stringResource(R.string.add_replenish_empty),
                                 style = MaterialTheme.typography.bodyMedium, color = Muted)
                         }
                         replenishResults.take(5).forEach { candidate ->
@@ -130,7 +135,7 @@ fun AddScreen(repository: InventoryRepository, actor: Member, onHome: () -> Unit
                                 },
                                 modifier = Modifier.fillMaxWidth(), shape = FieldShape,
                             ) {
-                                Text("${candidate.name} · ${candidate.quantity} uds. · ${candidate.type}")
+                                Text(stringResource(R.string.add_replenish_result, candidate.name, candidate.quantity, productTypeLabel(candidate.type)))
                             }
                         }
                     }
@@ -141,42 +146,42 @@ fun AddScreen(repository: InventoryRepository, actor: Member, onHome: () -> Unit
                             verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
                         ) {
                             Column(Modifier.weight(1f)) {
-                                Text("Reponiendo: ${target.name}",
+                                Text(stringResource(R.string.add_replenishing, target.name),
                                     style = MaterialTheme.typography.titleMedium, color = Forest)
-                                Text("Se creará un lote nuevo en este producto.",
+                                Text(stringResource(R.string.add_replenish_new_batch),
                                     style = MaterialTheme.typography.bodyMedium, color = Muted)
                             }
-                            TextButton(onClick = { replenishTarget = null }) { Text("Quitar") }
+                            TextButton(onClick = { replenishTarget = null }) { Text(stringResource(R.string.add_remove)) }
                         }
                     }
                 }
             }
             SoftPanel(Modifier.fillMaxWidth()) {
                 Column(verticalArrangement = Arrangement.spacedBy(13.dp)) {
-                    LabelPill("01 · PRODUCTO")
-                    OutlinedTextField(name, { name = it }, label = { Text("Nombre del producto *") },
+                    LabelPill(stringResource(R.string.add_pill_product))
+                    OutlinedTextField(name, { name = it }, label = { Text(stringResource(R.string.add_field_name)) },
                         enabled = replenishTarget == null,
                         singleLine = true, shape = FieldShape, modifier = Modifier.fillMaxWidth())
-                    OutlinedTextField(description, { description = it }, label = { Text("Descripción") },
+                    OutlinedTextField(description, { description = it }, label = { Text(stringResource(R.string.add_field_description)) },
                         enabled = replenishTarget == null,
                         minLines = 2, shape = FieldShape, modifier = Modifier.fillMaxWidth())
                     OutlinedTextField(quantity, { quantity = it.filter(Char::isDigit).take(7) },
-                        label = { Text("Unidades *") }, singleLine = true, shape = FieldShape, modifier = Modifier.fillMaxWidth())
+                        label = { Text(stringResource(R.string.add_field_quantity)) }, singleLine = true, shape = FieldShape, modifier = Modifier.fillMaxWidth())
                 }
             }
             SoftPanel(Modifier.fillMaxWidth()) {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    LabelPill("02 · CLASIFICACIÓN")
-                    Text("Tipo de producto", style = MaterialTheme.typography.titleMedium)
+                    LabelPill(stringResource(R.string.add_pill_classification))
+                    Text(stringResource(R.string.add_type_heading), style = MaterialTheme.typography.titleMedium)
                     Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         types.forEach { option ->
-                            PantryFilterChip(option, selected = type == option, onClick = { type = option })
+                            PantryFilterChip(productTypeLabel(option), selected = type == option, onClick = { type = option })
                         }
                     }
                     Row(Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
-                            Text("Reserva de emergencia", style = MaterialTheme.typography.titleMedium)
-                            Text("Separado del consumo diario", style = MaterialTheme.typography.bodyMedium, color = Muted)
+                            Text(stringResource(R.string.add_reserve_heading), style = MaterialTheme.typography.titleMedium)
+                            Text(stringResource(R.string.add_reserve_subtitle), style = MaterialTheme.typography.bodyMedium, color = Muted)
                         }
                         Switch(reserve, { reserve = it },
                             colors = SwitchDefaults.colors(
@@ -189,24 +194,24 @@ fun AddScreen(repository: InventoryRepository, actor: Member, onHome: () -> Unit
             }
             SoftPanel(Modifier.fillMaxWidth()) {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    LabelPill("03 · IDENTIFICACIÓN Y FECHA")
-                    OutlinedTextField(barcode, { barcode = it }, label = { Text("Código de barras o QR") },
+                    LabelPill(stringResource(R.string.add_pill_id_date))
+                    OutlinedTextField(barcode, { barcode = it }, label = { Text(stringResource(R.string.add_field_barcode)) },
                         singleLine = true, shape = FieldShape, modifier = Modifier.fillMaxWidth())
-                    Text("Caducidad del lote", style = MaterialTheme.typography.titleMedium)
-                    Text(expiresOn ?: "Sin fecha de caducidad", style = MaterialTheme.typography.bodyMedium, color = Muted)
+                    Text(stringResource(R.string.add_expiry_heading), style = MaterialTheme.typography.titleMedium)
+                    Text(expiresOn ?: stringResource(R.string.add_no_expiry_date), style = MaterialTheme.typography.bodyMedium, color = Muted)
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         OutlinedButton(onClick = {
                             DatePickerDialog(context, { _, year, month, day ->
                                 expiresOn = LocalDate.of(year, month + 1, day).toString()
                             }, today.year, today.monthValue - 1, today.dayOfMonth).show()
-                        }, shape = FieldShape) { Text("Elegir fecha") }
-                        if (expiresOn != null) TextButton(onClick = { expiresOn = null }) { Text("Quitar") }
+                        }, shape = FieldShape) { Text(stringResource(R.string.add_pick_date)) }
+                        if (expiresOn != null) TextButton(onClick = { expiresOn = null }) { Text(stringResource(R.string.add_remove)) }
                     }
                 }
             }
             if (message.isNotBlank()) Text(message, style = MaterialTheme.typography.bodyMedium)
             MainAction(
-                label = if (replenishTarget != null) "Guardar reposición" else "Guardar en la despensa",
+                label = if (replenishTarget != null) stringResource(R.string.add_save_replenish) else stringResource(R.string.add_save_pantry),
                 enabled = !saving && (replenishTarget != null || name.isNotBlank()) &&
                     (quantity.toIntOrNull() ?: 0) > 0,
                 onClick = {
@@ -218,8 +223,8 @@ fun AddScreen(repository: InventoryRepository, actor: Member, onHome: () -> Unit
                                 if (repository.addBatch(target.id, quantity.toInt(), expiresOn, actor)) {
                                     replenishTarget = null
                                     clearForm()
-                                    message = "Nuevo lote añadido a ${target.name}"
-                                } else message = "El producto ya no está disponible; vuelve a buscarlo"
+                                    message = context.getString(R.string.add_msg_batch_added, target.name)
+                                } else message = context.getString(R.string.add_msg_product_gone)
                             } else {
                                 val existing = repository.activeByBarcode(barcode)
                                 if (existing != null) {
@@ -227,10 +232,10 @@ fun AddScreen(repository: InventoryRepository, actor: Member, onHome: () -> Unit
                                 } else {
                                     repository.add(name, description, type, reserve, barcode, quantity.toInt(), expiresOn, actor)
                                     clearForm()
-                                    message = "Producto y lote guardados en el historial"
+                                    message = context.getString(R.string.add_msg_saved)
                                 }
                             }
-                        } catch (e: Exception) { message = "Error: ${e.message}" }
+                        } catch (e: Exception) { message = context.getString(R.string.add_msg_error, context.userError(e, R.string.add_msg_save_failed)) }
                         finally { saving = false }
                     }
                 },
@@ -241,11 +246,11 @@ fun AddScreen(repository: InventoryRepository, actor: Member, onHome: () -> Unit
     scannedMatch?.let { existing ->
         AlertDialog(
             onDismissRequest = { scannedMatch = null },
-            title = { Text("Ya tienes «${existing.name}»") },
-            text = { Text("Este código ya existe. Puedes sumar una unidad a uno de sus lotes conservando la caducidad, o indicar otra cantidad y fecha a mano.") },
+            title = { Text(stringResource(R.string.add_dialog_have_title, existing.name)) },
+            text = { Text(stringResource(R.string.add_dialog_have_text)) },
             confirmButton = {
                 Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    MainAction("Elegir lote para añadir 1", onClick = {
+                    MainAction(stringResource(R.string.add_dialog_pick_batch), onClick = {
                         scannedMatch = null
                         batchChoice = existing
                     })
@@ -258,9 +263,9 @@ fun AddScreen(repository: InventoryRepository, actor: Member, onHome: () -> Unit
                         expiresOn = null
                         scannedMatch = null
                     }, modifier = Modifier.fillMaxWidth(), shape = FieldShape) {
-                        Text("Seguir añadiendo a mano")
+                        Text(stringResource(R.string.add_dialog_continue_manual))
                     }
-                    TextButton(onClick = { scannedMatch = null }) { Text("Cancelar") }
+                    TextButton(onClick = { scannedMatch = null }) { Text(stringResource(R.string.list_cancel)) }
                 }
             },
         )
@@ -270,12 +275,12 @@ fun AddScreen(repository: InventoryRepository, actor: Member, onHome: () -> Unit
         val batches by batchesFlow.collectAsStateWithLifecycle(initialValue = emptyList())
         AlertDialog(
             onDismissRequest = { batchChoice = null },
-            title = { Text("Elige lote de «${existing.name}»") },
+            title = { Text(stringResource(R.string.add_dialog_choose_batch, existing.name)) },
             text = {
                 Column(Modifier.heightIn(max = 320.dp).verticalScroll(rememberScrollState()),
                     verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("Se sumará una unidad al lote elegido, sin cambiar su caducidad.")
-                    if (batches.isEmpty()) Text("No hay lotes disponibles. Continúa a mano para crear uno nuevo.")
+                    Text(stringResource(R.string.add_dialog_choose_batch_text))
+                    if (batches.isEmpty()) Text(stringResource(R.string.add_dialog_no_batches))
                     batches.forEach { batch ->
                         OutlinedButton(
                             enabled = !saving,
@@ -285,15 +290,15 @@ fun AddScreen(repository: InventoryRepository, actor: Member, onHome: () -> Unit
                                     try {
                                         if (repository.addOneToBatch(existing.id, batch.id, actor)) {
                                             clearForm()
-                                            message = "Añadida 1 unidad al lote de ${existing.name}"
-                                        } else message = "El producto o lote ya no está disponible"
-                                    } catch (e: Exception) { message = e.message ?: "No se pudo guardar" }
+                                             message = context.getString(R.string.add_msg_unit_added, existing.name)
+                                         } else message = context.getString(R.string.add_msg_batch_gone)
+                                    } catch (e: Exception) { message = context.userError(e, R.string.add_msg_save_failed) }
                                     finally { saving = false; batchChoice = null }
                                 }
                             },
                             modifier = Modifier.fillMaxWidth(), shape = FieldShape,
                         ) {
-                            Text("${batch.expiresOn ?: "Sin caducidad"} · ${batch.quantity} uds. · ${batch.id.take(8)}")
+                             Text(stringResource(R.string.add_batch_line, batch.expiresOn ?: stringResource(R.string.add_no_expiry_lower), batch.quantity, batch.id.take(8)))
                         }
                     }
                 }
@@ -307,15 +312,15 @@ fun AddScreen(repository: InventoryRepository, actor: Member, onHome: () -> Unit
                     quantity = "1"
                     expiresOn = null
                     batchChoice = null
-                }) { Text("Añadir lote nuevo a mano") }
+                }) { Text(stringResource(R.string.add_dialog_new_batch_manual)) }
             },
-            dismissButton = { TextButton(onClick = { batchChoice = null }) { Text("Cancelar") } },
+            dismissButton = { TextButton(onClick = { batchChoice = null }) { Text(stringResource(R.string.list_cancel)) } },
         )
     }
     match?.let { existing ->
         AlertDialog(onDismissRequest = { match = null },
-            title = { Text("Código ya registrado") },
-            text = { Text("El código pertenece a «${existing.name}». ¿Añadir ${quantity} unidades como lote nuevo con fecha ${expiresOn ?: "sin caducidad"}? Se conservan nombre, categoría y tipo de inventario existentes.") },
+             title = { Text(stringResource(R.string.add_dialog_registered_title)) },
+             text = { Text(stringResource(R.string.add_dialog_registered_text, existing.name, quantity, expiresOn ?: stringResource(R.string.add_no_expiry_lower))) },
             confirmButton = {
                 TextButton(onClick = {
                     match = null
@@ -323,12 +328,12 @@ fun AddScreen(repository: InventoryRepository, actor: Member, onHome: () -> Unit
                         try {
                             if (repository.addBatch(existing.id, quantity.toInt(), expiresOn, actor)) {
                                 clearForm()
-                                message = "Nuevo lote añadido a ${existing.name}"
-                            } else message = "El producto fue eliminado; vuelve a buscar"
-                        } catch (e: Exception) { message = e.message ?: "No se pudo guardar" }
+                                 message = context.getString(R.string.add_msg_batch_added, existing.name)
+                            } else message = context.getString(R.string.add_msg_product_deleted)
+                        } catch (e: Exception) { message = context.userError(e, R.string.add_msg_save_failed) }
                     }
-                }) { Text("Añadir lote") }
+                 }) { Text(stringResource(R.string.add_dialog_add_batch)) }
             },
-            dismissButton = { TextButton(onClick = { match = null }) { Text("Cancelar") } })
+            dismissButton = { TextButton(onClick = { match = null }) { Text(stringResource(R.string.list_cancel)) } })
     }
 }

@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">La Preperdespensa</string>
+    <string name="app_name" translatable="false">La Preperdespensa</string>
 
     <!-- Selector de idioma -->
     <string name="language_row">Idioma</string>
@@ -11,4 +11,6 @@
     <string name="language_fr" translatable="false">Français</string>
     <string name="language_de" translatable="false">Deutsch</string>
     <string name="language_it" translatable="false">Italiano</string>
+    <string name="language_pt" translatable="false">Português</string>
+    <string name="language_gl" translatable="false">Galego</string>
 </resources>

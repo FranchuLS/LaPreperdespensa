@@ -1,5 +1,9 @@
 package es.lapreperdespensa.ui.screens
 
+import androidx.compose.ui.res.stringResource
+import es.lapreperdespensa.R
+import es.lapreperdespensa.i18n.userError
+
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -34,6 +38,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import es.lapreperdespensa.data.InventoryRepository
@@ -47,6 +52,7 @@ import es.lapreperdespensa.ui.components.PantryPage
 import es.lapreperdespensa.ui.components.PantryFilterChip
 import es.lapreperdespensa.ui.components.SectionHeading
 import es.lapreperdespensa.ui.components.SoftPanel
+import es.lapreperdespensa.ui.components.productTypeLabel
 import es.lapreperdespensa.ui.theme.Forest
 import es.lapreperdespensa.ui.theme.Muted
 import es.lapreperdespensa.ui.theme.Paper
@@ -56,12 +62,13 @@ import kotlinx.coroutines.launch
 
 @Composable
 fun ListScreen(repository: InventoryRepository, actor: Member, mode: String, onHome: () -> Unit) {
+    val context = LocalContext.current
     var query by remember { mutableStateOf("") }
     var type by remember { mutableStateOf("") }
     var reserve by remember { mutableStateOf<Boolean?>(null) }
     var page by remember { mutableIntStateOf(0) }
     var scanner by remember { mutableStateOf(false) }
-    var table by remember { mutableStateOf("Inventario") }
+    var table by remember { mutableIntStateOf(0) }
     var selected by remember { mutableStateOf<ProductWithQuantity?>(null) }
     var confirm by remember { mutableStateOf(false) }
     var editing by remember { mutableStateOf(false) }
@@ -72,19 +79,19 @@ fun ListScreen(repository: InventoryRepository, actor: Member, mode: String, onH
     val count by countFlow.collectAsStateWithLifecycle(initialValue = 0)
     val scope = rememberCoroutineScope()
     val title = when (mode) {
-        "subtract" -> "Restar cantidad"
-        "delete" -> "Eliminar producto"
-        "search" -> "Buscar producto"
-        else -> "Tu inventario"
+        "subtract" -> stringResource(R.string.list_title_subtract)
+        "delete" -> stringResource(R.string.list_title_delete)
+        "search" -> stringResource(R.string.list_search_label)
+        else -> stringResource(R.string.list_title_inventory)
     }
     val section = when (mode) {
-        "subtract" -> "SALIDA"
-        "delete" -> "ELIMINAR"
-        "search" -> "BÚSQUEDA"
-        else -> "INVENTARIO"
+        "subtract" -> stringResource(R.string.list_section_subtract)
+        "delete" -> stringResource(R.string.list_section_delete)
+        "search" -> stringResource(R.string.list_section_search)
+        else -> stringResource(R.string.list_section_inventory)
     }
 
-    PantryPage(title, "DESPENSA / $section", onHome) {
+    PantryPage(title, stringResource(R.string.list_breadcrumb, section), onHome) {
         Column(
             Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 22.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
@@ -94,43 +101,43 @@ fun ListScreen(repository: InventoryRepository, actor: Member, mode: String, onH
                     Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    listOf("Inventario", "Movimientos", "Eliminados").forEach { option ->
-                        PantryFilterChip(option, selected = table == option,
-                            onClick = { table = option; selected = null })
+                    listOf(R.string.list_tab_inventory, R.string.list_tab_history, R.string.list_tab_deleted).forEachIndexed { index, label ->
+                        PantryFilterChip(stringResource(label), selected = table == index,
+                            onClick = { table = index; selected = null })
                     }
                 }
-                if (table != "Inventario") {
-                    if (table == "Movimientos") HistoryContent(repository) else DeletedContent(repository)
+                if (table != 0) {
+                    if (table == 1) HistoryContent(repository) else DeletedContent(repository)
                     Spacer(Modifier.padding(bottom = 16.dp))
                     return@Column
                 }
             }
             SectionHeading(
-                if (mode == "subtract") "¿Qué se ha usado?" else if (mode == "delete") "Encuentra el producto" else "Encuentra lo que necesitas",
-                "Busca por nombre, descripción o código.",
+                if (mode == "subtract") stringResource(R.string.list_heading_used) else if (mode == "delete") stringResource(R.string.list_heading_find_product) else stringResource(R.string.list_heading_find_anything),
+                stringResource(R.string.list_search_hint),
             )
             OutlinedTextField(
                 query, { query = it; page = 0; selected = null },
-                label = { Text("Buscar producto") },
+                label = { Text(stringResource(R.string.list_search_label)) },
                 leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null) },
                 singleLine = true, shape = FieldShape, modifier = Modifier.fillMaxWidth(),
             )
             OutlinedButton(onClick = { scanner = !scanner }, shape = FieldShape) {
                 Icon(Icons.Rounded.QrCodeScanner, contentDescription = null)
-                Text("  Escanear código o QR")
+                Text(stringResource(R.string.list_scan_button))
             }
             if (scanner) BarcodeScanner(
                 onResult = { query = it; page = 0; selected = null; scanner = false },
                 onCancel = { scanner = false },
             )
             if (mode == "browse" || mode == "search") {
-                Text("CATEGORÍA", style = MaterialTheme.typography.labelSmall, color = Muted)
+                Text(stringResource(R.string.list_category_label), style = MaterialTheme.typography.labelSmall, color = Muted)
                 Row(
                     Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     (listOf("") + types).forEach { option ->
-                        PantryFilterChip(option.ifBlank { "Todas" }, selected = type == option,
+                        PantryFilterChip(if (option.isEmpty()) stringResource(R.string.list_all_categories) else productTypeLabel(option), selected = type == option,
                             onClick = { type = option; page = 0; selected = null })
                     }
                 }
@@ -138,58 +145,58 @@ fun ListScreen(repository: InventoryRepository, actor: Member, mode: String, onH
                     Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    listOf(null to "Todo", false to "Diario", true to "Reserva").forEach { (value, label) ->
+                    listOf(null to stringResource(R.string.list_reserve_all), false to stringResource(R.string.list_pill_daily), true to stringResource(R.string.list_pill_reserve)).forEach { (value, label) ->
                         PantryFilterChip(label, selected = reserve == value,
                             onClick = { reserve = value; page = 0; selected = null })
                     }
                 }
             }
-            Text("$count PRODUCTOS · PÁGINA ${page + 1}", style = MaterialTheme.typography.labelSmall, color = Muted)
+            Text(stringResource(R.string.list_count_page, count, page + 1), style = MaterialTheme.typography.labelSmall, color = Muted)
             if (products.isEmpty()) {
                 SoftPanel(Modifier.fillMaxWidth()) {
                     Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                        Text("Aquí aún no hay nada", style = MaterialTheme.typography.titleMedium)
-                        Text("Prueba otra búsqueda o añade un producto desde el menú.", color = Muted)
+                        Text(stringResource(R.string.list_empty_title), style = MaterialTheme.typography.titleMedium)
+                        Text(stringResource(R.string.list_empty_text), color = Muted)
                     }
                 }
             }
             products.forEach { product -> ProductCard(product, onClick = { selected = product }) }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedButton(enabled = page > 0, onClick = { page--; selected = null }, shape = FieldShape) { Text("Anterior") }
-                OutlinedButton(enabled = (page + 1) * 20 < count, onClick = { page++; selected = null }, shape = FieldShape) { Text("Siguiente") }
+                OutlinedButton(enabled = page > 0, onClick = { page--; selected = null }, shape = FieldShape) { Text(stringResource(R.string.list_prev)) }
+                OutlinedButton(enabled = (page + 1) * 20 < count, onClick = { page++; selected = null }, shape = FieldShape) { Text(stringResource(R.string.list_next)) }
             }
             selected?.let { product ->
                 val batchesFlow = remember(product.id) { repository.batches(product.id) }
                 val batches by batchesFlow.collectAsStateWithLifecycle(initialValue = emptyList())
                 SoftPanel(Modifier.fillMaxWidth()) {
                     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        LabelPill("DETALLE DEL PRODUCTO")
+                        LabelPill(stringResource(R.string.list_detail_pill))
                         Text(product.name, style = MaterialTheme.typography.titleLarge)
-                        Text(product.description.ifEmpty { "Sin descripción" }, color = Muted)
-                        Text("Código: ${product.barcode ?: "Sin código"}", style = MaterialTheme.typography.bodyMedium)
-                        Text("${product.quantity} unidades · ${if (product.reserve) "Reserva" else "Diario"}",
+                        Text(product.description.ifEmpty { stringResource(R.string.list_no_description) }, color = Muted)
+                        Text(stringResource(R.string.list_barcode_line, product.barcode ?: stringResource(R.string.list_no_barcode)), style = MaterialTheme.typography.bodyMedium)
+                        Text(stringResource(R.string.list_stock_line, product.quantity, if (product.reserve) stringResource(R.string.list_pill_reserve) else stringResource(R.string.list_pill_daily)),
                             style = MaterialTheme.typography.titleMedium, color = Forest)
                         batches.filter { it.quantity > 0 }.forEach { batch ->
-                            Text("Lote ${batch.id.take(8)} · ${batch.quantity} uds. · ${batch.expiresOn ?: "Sin fecha"}",
+                            Text(stringResource(R.string.list_batch_line, batch.id.take(8), batch.quantity, batch.expiresOn ?: stringResource(R.string.list_no_expiry)),
                                 style = MaterialTheme.typography.bodyMedium, color = Muted)
                         }
                         if (mode == "subtract") {
                             Button(enabled = product.quantity > 0, onClick = { confirm = true }, shape = FieldShape) {
-                                Text("Restar 1 unidad")
+                                Text(stringResource(R.string.list_subtract_one))
                             }
                         }
                         if (mode == "delete") {
                             Button(onClick = { confirm = true }, shape = FieldShape,
                                 colors = ButtonDefaults.buttonColors(containerColor = Terracotta)) {
-                                Text("Eliminar producto completo")
+                                Text(stringResource(R.string.list_delete_full))
                             }
                         }
                         if (mode == "browse" || mode == "search") {
                             OutlinedButton(onClick = { editing = true }, shape = FieldShape) {
-                                Text("Editar producto")
+                                Text(stringResource(R.string.list_edit))
                             }
                         }
-                        TextButton(onClick = { selected = null }) { Text("Cerrar detalle") }
+                        TextButton(onClick = { selected = null }) { Text(stringResource(R.string.list_close_detail)) }
                     }
                 }
             }
@@ -201,24 +208,24 @@ fun ListScreen(repository: InventoryRepository, actor: Member, mode: String, onH
     if (confirm && target != null) {
         AlertDialog(
             onDismissRequest = { confirm = false; if (mode == "subtract") { query = ""; selected = null } },
-            title = { Text("Confirmar operación") },
-            text = { Text(if (mode == "delete") "¿Eliminar «${target.name}» completo? Quedará en el historial."
-                else "¿Restar una unidad de «${target.name}» (primero el lote que antes caduca)?") },
+            title = { Text(stringResource(R.string.list_confirm_title)) },
+            text = { Text(if (mode == "delete") stringResource(R.string.list_confirm_delete, target.name)
+                else stringResource(R.string.list_confirm_subtract, target.name)) },
             confirmButton = {
                 TextButton(onClick = {
                     confirm = false
                     scope.launch {
                         try {
                             val ok = if (mode == "delete") repository.delete(target.id, actor) else repository.subtract(target.id, actor)
-                            message = if (ok) "Cambio guardado en el historial" else "El producto ya no tiene existencias o se eliminó"
-                        } catch (e: Exception) { message = "No se pudo guardar: ${e.message}" }
+                            message = if (ok) context.getString(R.string.list_msg_saved) else context.getString(R.string.list_msg_no_stock)
+                        } catch (e: Exception) { message = context.getString(R.string.list_msg_save_failed, context.userError(e, R.string.error_unknown)) }
                         selected = null
                         query = ""
                     }
-                }) { Text("Sí, confirmar") }
+                }) { Text(stringResource(R.string.list_confirm_yes)) }
             },
             dismissButton = {
-                TextButton(onClick = { confirm = false; selected = null; query = "" }) { Text("No, buscar otro") }
+                TextButton(onClick = { confirm = false; selected = null; query = "" }) { Text(stringResource(R.string.list_confirm_no)) }
             },
         )
     }
@@ -246,13 +253,13 @@ private fun ProductCard(product: ProductWithQuantity, onClick: () -> Unit) {
         Row(Modifier.fillMaxWidth().padding(16.dp), horizontalArrangement = Arrangement.SpaceBetween) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                 Text(product.name, style = MaterialTheme.typography.titleMedium)
-                Text(product.description.ifEmpty { product.type }, style = MaterialTheme.typography.bodyMedium,
+                Text(product.description.ifEmpty { productTypeLabel(product.type) }, style = MaterialTheme.typography.bodyMedium,
                     color = Muted, maxLines = 2)
-                LabelPill(if (product.reserve) "RESERVA" else "DIARIO")
+                LabelPill(if (product.reserve) stringResource(R.string.list_pill_reserve) else stringResource(R.string.list_pill_daily))
             }
             Column(horizontalAlignment = androidx.compose.ui.Alignment.End) {
                 Text("${product.quantity}", style = MaterialTheme.typography.headlineMedium, color = Forest)
-                Text("uds.", style = MaterialTheme.typography.bodyMedium, color = Muted)
+                Text(stringResource(R.string.list_uds), style = MaterialTheme.typography.bodyMedium, color = Muted)
             }
         }
     }
@@ -267,6 +274,7 @@ private fun EditProductDialog(
     onDismiss: () -> Unit,
     onSaved: (String) -> Unit,
 ) {
+    val context = LocalContext.current
     var name by remember(product.id) { mutableStateOf(product.name) }
     var description by remember(product.id) { mutableStateOf(product.description) }
     var type by remember(product.id) { mutableStateOf(product.type) }
@@ -276,37 +284,37 @@ private fun EditProductDialog(
     val scope = rememberCoroutineScope()
     AlertDialog(
         onDismissRequest = { if (!saving) onDismiss() },
-        title = { Text("Editar «${product.name}»") },
+        title = { Text(stringResource(R.string.list_edit_title, product.name)) },
         text = {
             Column(
                 Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                Text("Solo cambian los datos del producto; el stock y los lotes no se tocan.",
+                Text(stringResource(R.string.list_edit_note),
                     style = MaterialTheme.typography.bodyMedium, color = Muted)
-                OutlinedTextField(name, { name = it }, label = { Text("Nombre *") },
+                OutlinedTextField(name, { name = it }, label = { Text(stringResource(R.string.list_field_name)) },
                     singleLine = true, shape = FieldShape, modifier = Modifier.fillMaxWidth())
-                OutlinedTextField(description, { description = it }, label = { Text("Descripción") },
+                OutlinedTextField(description, { description = it }, label = { Text(stringResource(R.string.list_field_description)) },
                     minLines = 2, shape = FieldShape, modifier = Modifier.fillMaxWidth())
-                Text("CATEGORÍA", style = MaterialTheme.typography.labelSmall, color = Muted)
+                Text(stringResource(R.string.list_category_label), style = MaterialTheme.typography.labelSmall, color = Muted)
                 Row(
                     Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     types.forEach { option ->
-                        PantryFilterChip(option, selected = type == option, onClick = { type = option })
+                        PantryFilterChip(productTypeLabel(option), selected = type == option, onClick = { type = option })
                     }
                 }
-                Text("TIPO DE INVENTARIO", style = MaterialTheme.typography.labelSmall, color = Muted)
+                Text(stringResource(R.string.list_inventory_type_label), style = MaterialTheme.typography.labelSmall, color = Muted)
                 Row(
                     Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    listOf(false to "Diario", true to "Reserva").forEach { (value, label) ->
+                    listOf(false to stringResource(R.string.list_pill_daily), true to stringResource(R.string.list_pill_reserve)).forEach { (value, label) ->
                         PantryFilterChip(label, selected = reserve == value, onClick = { reserve = value })
                     }
                 }
-                OutlinedTextField(barcode, { barcode = it }, label = { Text("Código de barras o QR") },
+                OutlinedTextField(barcode, { barcode = it }, label = { Text(stringResource(R.string.list_field_barcode)) },
                     singleLine = true, shape = FieldShape, modifier = Modifier.fillMaxWidth())
             }
         },
@@ -319,15 +327,15 @@ private fun EditProductDialog(
                         val result = try {
                             if (repository.update(product.id, name, description, type, reserve,
                                     barcode.ifBlank { null }, actor)
-                            ) "Producto actualizado · cambio en el historial"
-                            else "El producto ya no está disponible"
-                        } catch (e: Exception) { "No se pudo guardar: ${e.message}" }
+                            ) context.getString(R.string.list_msg_updated)
+                            else context.getString(R.string.list_msg_unavailable)
+                        } catch (e: Exception) { context.getString(R.string.list_msg_save_failed, context.userError(e, R.string.error_unknown)) }
                         saving = false
                         onSaved(result)
                     }
                 },
-            ) { Text("Guardar cambios") }
+            ) { Text(stringResource(R.string.list_save_changes)) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancelar") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.list_cancel)) } },
     )
 }

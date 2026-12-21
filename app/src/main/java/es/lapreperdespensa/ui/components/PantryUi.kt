@@ -1,5 +1,8 @@
 package es.lapreperdespensa.ui.components
 
+import androidx.compose.ui.res.stringResource
+import es.lapreperdespensa.R
+
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -48,7 +51,7 @@ fun PantryPage(title: String, subtitle: String, onHome: () -> Unit, content: @Co
             verticalAlignment = Alignment.CenterVertically,
         ) {
             IconButton(onClick = onHome, modifier = Modifier.background(Paper, CircleShape)) {
-                Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Volver al menú", tint = Forest)
+                Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = stringResource(R.string.ui_back_to_menu), tint = Forest)
             }
             Column(Modifier.padding(start = 14.dp)) {
                 Text(subtitle.uppercase(), style = MaterialTheme.typography.labelSmall, color = Muted)

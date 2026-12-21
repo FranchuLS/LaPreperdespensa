@@ -91,10 +91,10 @@ fun HomeScreen(repository: InventoryRepository, name: String, role: String, onNa
                 Icon(Icons.Rounded.Inventory2, contentDescription = null, tint = Paper, modifier = Modifier.size(24.dp))
             }
             Column(Modifier.padding(start = 11.dp).weight(1f)) {
-                Text("LA PREPERDESPENSA", style = MaterialTheme.typography.labelSmall, color = Forest)
-                Text("Tu inventario de casa", style = MaterialTheme.typography.bodyMedium, color = Muted)
+                Text(stringResource(R.string.home_brand_label), style = MaterialTheme.typography.labelSmall, color = Forest)
+                Text(stringResource(R.string.home_subtitle), style = MaterialTheme.typography.bodyMedium, color = Muted)
             }
-            LabelPill(if (role == "central") "CENTRAL" else "CLIENTE", color = Moss)
+            LabelPill(if (role == "central") stringResource(R.string.home_role_central) else stringResource(R.string.home_role_client), color = Moss)
         }
         Box(
             Modifier.fillMaxWidth().height(205.dp).background(
@@ -109,48 +109,48 @@ fun HomeScreen(repository: InventoryRepository, name: String, role: String, onNa
                 Modifier.fillMaxSize().padding(24.dp),
                 verticalArrangement = Arrangement.SpaceBetween,
             ) {
-                Text("HOLA, ${name.uppercase()}", style = MaterialTheme.typography.labelSmall, color = Color(0xFFD8E9D7))
-                Text("Todo en\nsu lugar.", style = MaterialTheme.typography.displaySmall, color = Paper)
-                Text("$count productos en tu despensa", style = MaterialTheme.typography.bodyMedium, color = Color(0xFFE1E9DA))
+                Text(stringResource(R.string.home_greeting, name.uppercase()), style = MaterialTheme.typography.labelSmall, color = Color(0xFFD8E9D7))
+                Text(stringResource(R.string.home_headline), style = MaterialTheme.typography.displaySmall, color = Paper)
+                Text(stringResource(R.string.home_products_count, count), style = MaterialTheme.typography.bodyMedium, color = Color(0xFFE1E9DA))
             }
         }
         Spacer(Modifier.height(27.dp))
-        SectionHeading("¿Qué hacemos hoy?", "Tu despensa, siempre bajo control.")
+        SectionHeading(stringResource(R.string.home_section_today), stringResource(R.string.home_section_today_caption))
         Spacer(Modifier.height(17.dp))
-        MainAction("Añadir un producto", onClick = { onNavigate("add") }, icon = Icons.Rounded.Add)
+        MainAction(stringResource(R.string.home_action_add), onClick = { onNavigate("add") }, icon = Icons.Rounded.Add)
         Spacer(Modifier.height(12.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            ActionTile("Restar\ncantidad", "REGISTRAR SALIDA", Icons.Rounded.RemoveCircleOutline, Terracotta,
+            ActionTile(stringResource(R.string.home_tile_subtract_title), stringResource(R.string.home_tile_subtract_caption), Icons.Rounded.RemoveCircleOutline, Terracotta,
                 modifier = Modifier.weight(1f), onClick = { onNavigate("subtract") })
-            ActionTile("Buscar\nproducto", "ENCONTRAR", Icons.Rounded.Search, Forest,
+            ActionTile(stringResource(R.string.home_tile_search_title), stringResource(R.string.home_tile_search_caption), Icons.Rounded.Search, Forest,
                 modifier = Modifier.weight(1f), onClick = { onNavigate("search") })
         }
         Spacer(Modifier.height(12.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            ActionTile("Ver\ninventario", "EXPLORAR", Icons.Rounded.Inventory2, Forest,
+            ActionTile(stringResource(R.string.home_tile_browse_title), stringResource(R.string.home_tile_browse_caption), Icons.Rounded.Inventory2, Forest,
                 modifier = Modifier.weight(1f), onClick = { onNavigate("browse") })
-            ActionTile("Eliminar\nproducto", "GESTIONAR", Icons.Rounded.DeleteOutline, Terracotta,
+            ActionTile(stringResource(R.string.home_tile_delete_title), stringResource(R.string.home_tile_delete_caption), Icons.Rounded.DeleteOutline, Terracotta,
                 modifier = Modifier.weight(1f), onClick = { onNavigate("delete") })
         }
         Spacer(Modifier.height(27.dp))
-        SectionHeading("Tu espacio", "Actividad y miembros del hogar.")
+        SectionHeading(stringResource(R.string.home_section_space), stringResource(R.string.home_section_space_caption))
         Spacer(Modifier.height(12.dp))
         if (role == "client") {
-            Text("${pending.size} cambios pendientes · ${conflicts.size} conflictos. La cantidad local puede variar hasta sincronizar.",
+            Text(stringResource(R.string.home_sync_status, pending.size, conflicts.size),
                 color = if (conflicts.isEmpty()) Forest else Terracotta)
             Spacer(Modifier.height(9.dp))
         }
-        UtilityRow("Alertas · ${alerts.size} lotes", Icons.Rounded.NotificationsActive) { onNavigate("alerts") }
+        UtilityRow(stringResource(R.string.home_util_alerts, alerts.size), Icons.Rounded.NotificationsActive) { onNavigate("alerts") }
         Spacer(Modifier.height(9.dp))
-        UtilityRow("Historial de movimientos", Icons.Rounded.History) { onNavigate("history") }
+        UtilityRow(stringResource(R.string.home_util_history), Icons.Rounded.History) { onNavigate("history") }
         Spacer(Modifier.height(9.dp))
-        UtilityRow("Miembros de casa", Icons.Rounded.Group) { onNavigate("members") }
+        UtilityRow(stringResource(R.string.home_util_members), Icons.Rounded.Group) { onNavigate("members") }
         Spacer(Modifier.height(9.dp))
-        UtilityRow("Sincronización doméstica", Icons.Rounded.Sync) { onNavigate("sync") }
+        UtilityRow(stringResource(R.string.home_util_sync), Icons.Rounded.Sync) { onNavigate("sync") }
         Spacer(Modifier.height(9.dp))
         UtilityRow(stringResource(R.string.language_row), Icons.Rounded.Language) { languageDialog = true }
         Spacer(Modifier.height(9.dp))
-        UtilityRow("Cerrar sesión", Icons.AutoMirrored.Rounded.Logout, accent = true, onClick = onLogout)
+        UtilityRow(stringResource(R.string.home_util_logout), Icons.AutoMirrored.Rounded.Logout, accent = true, onClick = onLogout)
         Spacer(Modifier.height(28.dp))
     }
     if (languageDialog) {
@@ -163,6 +163,8 @@ fun HomeScreen(repository: InventoryRepository, name: String, role: String, onNa
             "fr" to stringResource(R.string.language_fr),
             "de" to stringResource(R.string.language_de),
             "it" to stringResource(R.string.language_it),
+            "pt" to stringResource(R.string.language_pt),
+            "gl" to stringResource(R.string.language_gl),
         )
         AlertDialog(
             onDismissRequest = { languageDialog = false },
@@ -172,10 +174,12 @@ fun HomeScreen(repository: InventoryRepository, name: String, role: String, onNa
                     options.forEach { (code, label) ->
                         TextButton(onClick = {
                             AppLocales.setLanguage(context, code)
+                            (context.applicationContext as? es.lapreperdespensa.PreperApp)
+                                ?.syncCoordinator?.resetLocalizedStatus()
                             languageDialog = false
                             (context as? Activity)?.recreate()
                         }, modifier = Modifier.fillMaxWidth()) {
-                            Text(if (code == current) "$label ✓" else label)
+                            Text(if (code == current) stringResource(R.string.home_language_selected, label) else label)
                         }
                     }
                 }
