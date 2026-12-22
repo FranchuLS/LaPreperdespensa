@@ -1,5 +1,12 @@
 package es.lapreperdespensa.ui.screens
 
+import androidx.compose.ui.res.stringResource
+import es.lapreperdespensa.R
+import es.lapreperdespensa.i18n.userError
+import es.lapreperdespensa.i18n.userReason
+import es.lapreperdespensa.i18n.localDateTime
+import es.lapreperdespensa.i18n.ResourceText
+
 import android.content.Intent
 import android.graphics.Bitmap
 import androidx.compose.foundation.Image
@@ -50,24 +57,25 @@ import kotlinx.coroutines.launch
 
 @Composable
 fun ChooseSyncRole(app: PreperApp, members: List<Member>) {
+    val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var error by remember { mutableStateOf("") }
     Column(Modifier.padding(28.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        Text("Configurar hogar")
-        Text("Elige en qué móvil estará el central. Esta elección no cambia automáticamente.")
+        Text(stringResource(R.string.sync_setup_title))
+        Text(stringResource(R.string.sync_setup_text))
         Button(onClick = {
             scope.launch { runCatching { app.syncSettings.configureCentral() }
-                .onFailure { error = it.message ?: "No se pudo configurar" } }
-        }) { Text("Este móvil será el Central") }
+                .onFailure { error = context.userError(it, R.string.sync_setup_failed) } }
+        }) { Text(stringResource(R.string.sync_become_central)) }
         OutlinedButton(onClick = {
             scope.launch { runCatching {
                 require(members.isEmpty() && !app.repository.hasExistingInventory() &&
                     app.repository.pendingSyncOperations().isEmpty()
-                ) { "Este cliente debe empezar sin datos locales. No se borrará el historial existente." }
+                ) { context.getString(R.string.sync_client_must_start_empty) }
                 app.syncSettings.beginClient()
             }
-                .onFailure { error = it.message ?: "No se pudo configurar" } }
-        }) { Text("Este móvil será un Cliente") }
+                .onFailure { error = context.userError(it, R.string.sync_setup_failed) } }
+        }) { Text(stringResource(R.string.sync_become_client)) }
         if (error.isNotBlank()) Text(error)
     }
 }
@@ -79,6 +87,7 @@ fun CentralSyncScreen(app: PreperApp, configuration: SyncConfiguration, members:
     val ticket by app.centralRuntime.ticket.collectAsStateWithLifecycle()
     val failure by app.centralRuntime.error.collectAsStateWithLifecycle()
     val centralStatus by app.centralRuntime.status.collectAsStateWithLifecycle()
+    val centralRunning by app.centralRuntime.isRunning.collectAsStateWithLifecycle()
     val discoveryStatus by app.centralRuntime.discoveryStatus.collectAsStateWithLifecycle()
     val server by app.centralRuntime.serverState.collectAsStateWithLifecycle()
     val candidate by remember(server) {
@@ -88,7 +97,7 @@ fun CentralSyncScreen(app: PreperApp, configuration: SyncConfiguration, members:
         server?.lastPeer ?: kotlinx.coroutines.flow.MutableStateFlow(null)
     }.collectAsStateWithLifecycle()
     val connectionState by remember(server) {
-        server?.connectionState ?: kotlinx.coroutines.flow.MutableStateFlow("Ningún móvil ha intentado conectar")
+        server?.connectionState ?: kotlinx.coroutines.flow.MutableStateFlow(ResourceText(R.string.sync_no_connection_attempt))
     }.collectAsStateWithLifecycle()
     val connectedDevices by remember(server) {
         server?.connectedDevices ?: kotlinx.coroutines.flow.MutableStateFlow(0)
@@ -96,70 +105,71 @@ fun CentralSyncScreen(app: PreperApp, configuration: SyncConfiguration, members:
     var chosenPort by remember(configuration.centralPort) { mutableStateOf(configuration.centralPort.toString()) }
     var confirm by remember { mutableStateOf<Member?>(null) }
     var message by remember { mutableStateOf("") }
-    PantryPage("Sincronización", "HOGAR / CENTRAL", onHome) {
+    PantryPage(stringResource(R.string.sync_title), stringResource(R.string.sync_central_breadcrumb), onHome) {
         Column(Modifier.verticalScroll(rememberScrollState()).padding(22.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text("El central debe seguir encendido, cargando y conectado a la Wi-Fi.")
-            Text("Si este central se pierde, otro móvil puede pasar a ser central e importar el JSON que exportas aquí. Exporta la despensa periódicamente y guarda el archivo fuera del móvil.")
-            Text("Puerto configurado: ${configuration.centralPort}. Solo está abierto cuando el estado indica «Escuchando».")
-            Text("Estado del central: $centralStatus")
-            Text("Búsqueda automática: $discoveryStatus")
-            Text("Red: $connectionState")
-            Text("Dispositivos conectados ahora: $connectedDevices")
-            Text("Si cambia la IP del central, reabre el mismo puerto y se anuncia de nuevo. Si la red bloquea el descubrimiento, actualiza la IP en los clientes.")
+            Text(stringResource(R.string.sync_central_power))
+            Text(stringResource(R.string.sync_central_recovery))
+            Text(stringResource(R.string.sync_port_configured, configuration.centralPort))
+            Text(stringResource(R.string.sync_central_status, stringResource(centralStatus.id, *centralStatus.args.toTypedArray())))
+            Text(stringResource(R.string.sync_discovery_status, stringResource(discoveryStatus.id, *discoveryStatus.args.toTypedArray())))
+            Text(stringResource(R.string.sync_network, stringResource(connectionState.id, *connectionState.args.toTypedArray())))
+            Text(stringResource(R.string.sync_connected_devices, connectedDevices))
+            Text(stringResource(R.string.sync_central_ip_changed))
             if (ticket == null) {
                 OutlinedTextField(
                     chosenPort, { chosenPort = it.filter(Char::isDigit).take(5) },
-                    label = { Text("Puerto del central (1024–65535)") },
+                    label = { Text(stringResource(R.string.sync_port_label)) },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                    enabled = centralStatus == "Detenido",
+                    enabled = !centralRunning,
                 )
-                OutlinedButton(enabled = centralStatus == "Detenido", onClick = {
+                OutlinedButton(enabled = !centralRunning, onClick = {
                     scope.launch {
                         runCatching { app.syncSettings.setCentralPort(chosenPort.toInt()) }
-                            .onSuccess { message = "Puerto guardado: $chosenPort" }
-                            .onFailure { message = it.message ?: "Puerto inválido" }
+                            .onSuccess { message = context.getString(R.string.sync_port_saved, chosenPort) }
+                            .onFailure { message = context.userError(it, R.string.sync_invalid_port) }
                     }
-                }) { Text("Guardar puerto") }
+                }) { Text(stringResource(R.string.sync_save_port)) }
                 Button(enabled = chosenPort == configuration.centralPort.toString() &&
-                    centralStatus == "Detenido", onClick = {
+                    !centralRunning, onClick = {
                     app.centralRuntime.error.value = null
                     ContextCompat.startForegroundService(context, Intent(context, LanCentralService::class.java))
-                }) { Text("Iniciar central") }
-                if (centralStatus.startsWith("Error")) {
+                }) { Text(stringResource(R.string.sync_start_central)) }
+                if (centralStatus.id == R.string.central_open_error || !failure.isNullOrBlank()) {
                     OutlinedButton(onClick = {
                         context.startService(Intent(context, LanCentralService::class.java))
-                    }) { Text("Reintentar abrir el puerto") }
+                    }) { Text(stringResource(R.string.sync_retry_port)) }
                 }
             } else {
-                Text("Disponible en IP ${ticket!!.host} · PUERTO ${ticket!!.port}")
-                Text("Para cambiar el puerto: detén el central, guarda el nuevo y vuelve a iniciarlo. En clientes ya vinculados actualiza IP/puerto manualmente.")
+                Text(stringResource(R.string.sync_available_at, ticket!!.host, ticket!!.port))
+                Text(stringResource(R.string.sync_change_port))
                 TicketImage(ticket!!.asQrText())
-                Text("QR temporal: caduca en 5 minutos. Muéstralo a un cliente cada vez.")
+                Text(stringResource(R.string.sync_qr_expires))
                 Button(enabled = candidate == null, onClick = {
                     runCatching { app.centralRuntime.ticket.value = server?.newTicket() }
-                        .onFailure { message = it.message ?: "No se pudo renovar" }
-                }) { Text("Crear nuevo QR") }
+                        .onFailure { message = context.userError(it, R.string.sync_qr_refresh_failed) }
+                }) { Text(stringResource(R.string.sync_new_qr)) }
             }
-            if (centralStatus != "Detenido") {
+            if (centralRunning) {
                 OutlinedButton(onClick = {
                     context.startService(Intent(context, LanCentralService::class.java)
                         .setAction(LanCentralService.ACTION_STOP))
-                }) { Text("Detener central") }
+                }) { Text(stringResource(R.string.sync_stop_central)) }
             }
             if (lastPeer != null) {
-                Text("Último cliente visto: ${lastPeer!!.memberName} · ${java.util.Date(lastPeer!!.at)} · ${lastPeer!!.detail}")
+                Text(stringResource(R.string.sync_last_client, lastPeer!!.memberName, context.localDateTime(lastPeer!!.at),
+                    stringResource(lastPeer!!.detail.id, *lastPeer!!.detail.args.toTypedArray())))
             } else {
-                Text("Ningún cliente autenticado desde que se inició este central.")
+                Text(stringResource(R.string.sync_no_client))
             }
             if (candidate != null) {
-                Text("Un móvil solicita acceso · clave ${candidate!!.keyId.take(12)}…")
-                Text("Comprueba que acabas de escanear el QR en ese móvil y elige su identidad.")
+                Text(stringResource(R.string.sync_access_request, candidate!!.keyId.take(12)))
+                Text(stringResource(R.string.sync_check_qr_identity))
                 members.forEach { member ->
-                    Button(onClick = { confirm = member }) { Text("Autorizar para ${member.name}") }
+                    Button(onClick = { confirm = member }) { Text(stringResource(R.string.sync_authorize_for, member.name)) }
                 }
                 OutlinedButton(onClick = { server?.denyOnCentral(candidate!!.requestId) }) {
-                    Text("Rechazar móvil")
+                    Text(stringResource(R.string.sync_reject_device))
                 }
             }
             val devices = remember { mutableStateOf(emptyList<es.lapreperdespensa.data.AuthorizedDevice>()) }
@@ -168,15 +178,15 @@ fun CentralSyncScreen(app: PreperApp, configuration: SyncConfiguration, members:
                     app.database, DeviceCredentials(),
                 ).listedDevices()
             }
-            Text("Dispositivos autorizados: ${devices.value.count { it.revokedAt == null }}")
+            Text(stringResource(R.string.sync_authorized_devices, devices.value.count { it.revokedAt == null }))
             devices.value.forEach {
-                Text("Dispositivo ${it.keyId.take(12)}… · ${members.firstOrNull { m -> m.id == it.memberId }?.name ?: "Histórico"}" +
-                    " · última conexión: ${it.lastSeenAt?.let { time -> java.util.Date(time) } ?: "nunca"}" +
-                    if (it.revokedAt != null) " · REVOCADO" else "")
+                Text(stringResource(R.string.sync_device_row, it.keyId.take(12),
+                    members.firstOrNull { m -> m.id == it.memberId }?.name ?: stringResource(R.string.sync_historical),
+                    it.lastSeenAt?.let { time -> context.localDateTime(time) } ?: stringResource(R.string.sync_never),
+                    if (it.revokedAt != null) stringResource(R.string.sync_revoked) else ""))
             }
-            Text("RECUPERACIÓN Y MIGRACIÓN", style = MaterialTheme.typography.labelSmall, color = Muted)
-            Text("Exporta la despensa a un JSON para llevársela a otro móvil, o importa aquí el JSON del central anterior. " +
-                "Al importar se contrastan movimientos de entrada y salida; si un producto difiere, te preguntamos qué hacer.")
+            Text(stringResource(R.string.sync_recovery_heading), style = MaterialTheme.typography.labelSmall, color = Muted)
+            Text(stringResource(R.string.sync_recovery_text))
             JsonExportButton(app) { message = it }
             JsonImportButton(app, actor, configuration.role) { message = it }
             if (!failure.isNullOrBlank()) Text(failure!!)
@@ -186,20 +196,20 @@ fun CentralSyncScreen(app: PreperApp, configuration: SyncConfiguration, members:
     val chosen = confirm
     if (chosen != null) AlertDialog(
         onDismissRequest = { confirm = null },
-        title = { Text("¿Autorizar este móvil?") },
-        text = { Text("Se vinculará permanentemente a ${chosen.name}. Confirma solo si acabas de escanear el QR en el cliente.") },
+        title = { Text(stringResource(R.string.sync_authorize_title)) },
+        text = { Text(stringResource(R.string.sync_authorize_text, chosen.name)) },
         confirmButton = {
             TextButton(onClick = {
                 val requestId = candidate?.requestId
                 confirm = null
                 if (requestId != null) scope.launch {
                     message = if (server?.approveOnCentral(requestId, chosen.id) == true) {
-                        "Móvil autorizado"
-                    } else "No se pudo autorizar. Genera otro QR."
+                        context.getString(R.string.sync_device_authorized)
+                    } else context.getString(R.string.sync_authorize_failed)
                 }
-            }) { Text("Autorizar") }
+            }) { Text(stringResource(R.string.sync_authorize)) }
         },
-        dismissButton = { TextButton(onClick = { confirm = null }) { Text("Cancelar") } },
+        dismissButton = { TextButton(onClick = { confirm = null }) { Text(stringResource(R.string.list_cancel)) } },
     )
 }
 
@@ -213,11 +223,12 @@ private fun TicketImage(text: String) {
             }
         }.asImageBitmap()
     }
-    Image(bitmap, contentDescription = "QR para emparejar un móvil", modifier = Modifier.fillMaxWidth())
+    Image(bitmap, contentDescription = stringResource(R.string.sync_qr_description), modifier = Modifier.fillMaxWidth())
 }
 
 @Composable
 fun ClientPairingScreen(app: PreperApp) {
+    val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var qrText by remember { mutableStateOf("") }
     var scanning by remember { mutableStateOf(false) }
@@ -225,11 +236,11 @@ fun ClientPairingScreen(app: PreperApp) {
     var error by remember { mutableStateOf("") }
     Column(Modifier.verticalScroll(rememberScrollState()).padding(24.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        Text("Emparejar cliente")
-        Text("En el móvil central, crea tu usuario en Miembros, inicia el central y muestra su QR. El PIN se elegirá aquí.")
+        Text(stringResource(R.string.pair_title))
+        Text(stringResource(R.string.pair_text))
         if (scanning) BarcodeScanner(onResult = { qrText = it; scanning = false }, onCancel = { scanning = false })
-        else Button(onClick = { scanning = true }) { Text("Escanear QR del central") }
-        OutlinedTextField(qrText, { qrText = it.take(256) }, label = { Text("O pega el texto del QR") })
+        else Button(onClick = { scanning = true }) { Text(stringResource(R.string.pair_scan_qr)) }
+        OutlinedTextField(qrText, { qrText = it.take(256) }, label = { Text(stringResource(R.string.pair_paste_qr)) })
         Button(enabled = !busy && qrText.isNotBlank(), onClick = {
             busy = true
             scope.launch {
@@ -237,7 +248,7 @@ fun ClientPairingScreen(app: PreperApp) {
                     val ticket = PairingTicket.parse(qrText)
                     ticket.requireNotExpired()
                     val network = LanWifi.network(app)
-                        ?: error("No hay Wi-Fi con dirección IPv4 privada")
+                        ?: error(context.getString(R.string.sync_no_private_wifi))
                     val result = LanClient(DeviceCredentials(), network).pair(ticket)
                     // Adopt the central's identity before saving the pairing: the
                     // sequence baseline must be reset and local members aligned.
@@ -246,36 +257,38 @@ fun ClientPairingScreen(app: PreperApp) {
                     )
                     app.syncSettings.configureClient(ticket, result)
                 } catch (e: Exception) {
-                    error = e.message ?: "No se pudo emparejar"
+                    error = context.userError(e, R.string.pair_failed)
                 } finally { busy = false }
             }
-        }) { Text(if (busy) "Esperando autorización en el central…" else "Solicitar emparejamiento") }
+        }) { Text(if (busy) stringResource(R.string.pair_waiting) else stringResource(R.string.pair_request)) }
         if (error.isNotBlank()) Text(error)
     }
 }
 
 @Composable
 fun ClientPinScreen(app: PreperApp, configuration: SyncConfiguration) {
+    val context = LocalContext.current
     val identity = configuration.central ?: return
     val scope = rememberCoroutineScope()
     var pin by remember { mutableStateOf("") }
     var message by remember { mutableStateOf("") }
     Column(Modifier.padding(24.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        Text("Hola, ${identity.memberName}. Crea tu PIN en este móvil.")
-        OutlinedTextField(pin, { pin = it.filter(Char::isDigit).take(8) }, label = { Text("PIN · 4 a 8 cifras") })
+        Text(stringResource(R.string.pin_greeting, identity.memberName))
+        OutlinedTextField(pin, { pin = it.filter(Char::isDigit).take(8) }, label = { Text(stringResource(R.string.pin_label)) })
         Button(enabled = pin.length in 4..8, onClick = {
             scope.launch {
                 try {
                     app.session.registerPaired(PairingResult(identity.memberId, identity.memberName), pin)
-                } catch (e: Exception) { message = e.message ?: "No se pudo crear el PIN" }
+                } catch (e: Exception) { message = context.userError(e, R.string.pin_create_failed) }
             }
-        }) { Text("Guardar PIN local") }
+        }) { Text(stringResource(R.string.pin_save_local)) }
         if (message.isNotBlank()) Text(message)
     }
 }
 
 @Composable
 fun ClientSyncScreen(app: PreperApp, configuration: SyncConfiguration, actor: Member, onHome: () -> Unit) {
+    val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val status by app.syncCoordinator.status.collectAsStateWithLifecycle()
     val lastVerifiedAt by app.syncCoordinator.lastVerifiedAt.collectAsStateWithLifecycle()
@@ -285,80 +298,76 @@ fun ClientSyncScreen(app: PreperApp, configuration: SyncConfiguration, actor: Me
     var message by remember { mutableStateOf("") }
     var confirmCentral by remember { mutableStateOf(false) }
     var confirmRelink by remember { mutableStateOf(false) }
-    PantryPage("Sincronización", "HOGAR / CLIENTE", onHome) {
+    PantryPage(stringResource(R.string.sync_title), stringResource(R.string.sync_client_breadcrumb), onHome) {
         Column(Modifier.verticalScroll(rememberScrollState()).padding(22.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)) {
             Text(status)
-            Text("Central configurado: ${configuration.central?.host}:${configuration.central?.port}")
-            Text("Si esa IP deja de responder, se buscará el central en la Wi-Fi y se guardará su nueva IP solo tras verificar el certificado y la autorización.")
-            Text("Última conexión TLS autenticada: ${lastVerifiedAt?.let { java.util.Date(it) } ?: "ninguna en esta sesión"}")
-            Text("Último éxito: ${configuration.lastSuccessAt?.let { java.util.Date(it) } ?: "nunca"}")
-            Text("Si el router bloquea la búsqueda automática, copia la IP y el puerto que aparecen en el central.")
+            Text(stringResource(R.string.sync_configured_central, configuration.central?.host ?: "", configuration.central?.port ?: 0))
+            Text(stringResource(R.string.sync_ip_search_explanation))
+            Text(stringResource(R.string.sync_last_verified, lastVerifiedAt?.let { context.localDateTime(it) } ?: stringResource(R.string.sync_none_this_session)))
+            Text(stringResource(R.string.sync_last_success, configuration.lastSuccessAt?.let { context.localDateTime(it) } ?: stringResource(R.string.sync_never)))
+            Text(stringResource(R.string.sync_manual_ip_hint))
             OutlinedButton(onClick = { scope.launch { app.syncCoordinator.checkConnection() } }) {
-                Text("Comprobar conexión sin enviar datos")
+                Text(stringResource(R.string.sync_check_connection))
             }
             Button(onClick = { scope.launch { app.syncCoordinator.synchronize() } }) {
-                Text("Sincronizar ahora")
+                Text(stringResource(R.string.sync_now))
             }
-            Text("Fuera de casa puedes editar sin conexión; los cambios se enviarán al regresar a la Wi-Fi.")
-            Text("RECUPERACIÓN", style = MaterialTheme.typography.labelSmall, color = Muted)
-            Text("Si se pierde el central, este móvil puede pasar a ser el nuevo central conservando su inventario, historial y PIN. " +
-                "Después importas el JSON exportado por el central anterior y se contrastan los movimientos de entrada y salida; " +
-                "si un producto difiere, te preguntamos qué hacer.")
-            OutlinedButton(onClick = { confirmCentral = true }) { Text("Pasar a ser central") }
+            Text(stringResource(R.string.sync_offline_hint))
+            Text(stringResource(R.string.sync_recovery_heading_client), style = MaterialTheme.typography.labelSmall, color = Muted)
+            Text(stringResource(R.string.sync_recovery_client_text))
+            OutlinedButton(onClick = { confirmCentral = true }) { Text(stringResource(R.string.sync_become_central_button)) }
             JsonImportButton(app, actor, configuration.role) { message = it }
-            Text("Si este móvil solo cambia de central (por ejemplo, tras recuperar el rol), vuelve a vincularlo con el QR del nuevo central.")
-            OutlinedButton(onClick = { confirmRelink = true }) { Text("Re-vincular este móvil") }
-            OutlinedTextField(address, { address = it }, label = { Text("IP privada del central") })
+            Text(stringResource(R.string.sync_relink_hint))
+            OutlinedButton(onClick = { confirmRelink = true }) { Text(stringResource(R.string.sync_relink_button)) }
+            OutlinedTextField(address, { address = it }, label = { Text(stringResource(R.string.sync_ip_label)) })
             OutlinedTextField(portInput, { portInput = it.filter(Char::isDigit).take(5) },
-                label = { Text("Puerto del central") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
+                label = { Text(stringResource(R.string.sync_port_short_label)) }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
             OutlinedButton(onClick = {
                 scope.launch {
                     runCatching { app.syncSettings.updateEndpoint(address.trim(), portInput.toInt()) }
-                        .onSuccess { message = "IP y puerto guardados; la huella TLS sigue fijada" }
-                        .onFailure { message = it.message ?: "IP o puerto inválidos" }
+                        .onSuccess { message = context.getString(R.string.sync_endpoint_saved) }
+                        .onFailure { message = context.userError(it, R.string.sync_invalid_endpoint) }
                 }
-            }) { Text("Guardar IP y puerto") }
+            }) { Text(stringResource(R.string.sync_save_endpoint)) }
             if (message.isNotBlank()) Text(message)
-            Text("${conflicts.size} operaciones en conflicto")
+            Text(stringResource(R.string.sync_conflicts_count, conflicts.size))
             conflicts.forEach {
                 val operation = remember(it.payload) { runCatching { es.lapreperdespensa.data.SyncOperationCodec.decode(it.payload) }.getOrNull() }
-                Text("${operation?.productName ?: "Operación"} · ${it.reason}. Revisa el inventario antes de corregirlo.")
+                Text(stringResource(R.string.sync_operation_conflict, operation?.productName ?: stringResource(R.string.sync_operation), context.userReason(it.reason)))
             }
         }
     }
     if (confirmCentral) AlertDialog(
         onDismissRequest = { confirmCentral = false },
-        title = { Text("¿Pasar a ser central?") },
-        text = { Text("Este móvil dejará de ser cliente y conservará su inventario, historial y PIN. " +
-            "Se olvidará la vinculación con el central actual; después podrás importar el JSON de ese central. " +
-            "¿Continuar?") },
+        title = { Text(stringResource(R.string.sync_become_confirm_title)) },
+        text = { Text(stringResource(R.string.sync_become_confirm_text)) },
         confirmButton = {
             TextButton(onClick = {
                 confirmCentral = false
                 scope.launch {
                     runCatching { app.syncSettings.becomeCentral() }
-                        .onSuccess { message = "Este móvil ya es el central. Importa el JSON del central anterior." }
-                        .onFailure { message = it.message ?: "No se pudo cambiar el rol" }
+                        .onSuccess { message = context.getString(R.string.sync_became_central) }
+                        .onFailure { message = context.userError(it, R.string.sync_role_failed) }
                 }
-            }) { Text("Pasar a ser central") }
+            }) { Text(stringResource(R.string.sync_become_central_button)) }
         },
-        dismissButton = { TextButton(onClick = { confirmCentral = false }) { Text("Cancelar") } },
+        dismissButton = { TextButton(onClick = { confirmCentral = false }) { Text(stringResource(R.string.list_cancel)) } },
     )
     if (confirmRelink) AlertDialog(
         onDismissRequest = { confirmRelink = false },
-        title = { Text("¿Re-vincular este móvil?") },
-        text = { Text("Volverás al flujo de emparejamiento con el QR del central. No se borrará el inventario ni el historial de este móvil.") },
+        title = { Text(stringResource(R.string.sync_relink_confirm_title)) },
+        text = { Text(stringResource(R.string.sync_relink_confirm_text)) },
         confirmButton = {
             TextButton(onClick = {
                 confirmRelink = false
                 scope.launch {
                     runCatching { app.syncSettings.relinkClient() }
-                        .onSuccess { message = "Escanea el QR del nuevo central para re-vincular." }
-                        .onFailure { message = it.message ?: "No se pudo re-vincular" }
+                        .onSuccess { message = context.getString(R.string.sync_relink_success) }
+                        .onFailure { message = context.userError(it, R.string.sync_relink_failed) }
                 }
-            }) { Text("Re-vincular") }
+            }) { Text(stringResource(R.string.sync_relink_action)) }
         },
-        dismissButton = { TextButton(onClick = { confirmRelink = false }) { Text("Cancelar") } },
+        dismissButton = { TextButton(onClick = { confirmRelink = false }) { Text(stringResource(R.string.list_cancel)) } },
     )
 }

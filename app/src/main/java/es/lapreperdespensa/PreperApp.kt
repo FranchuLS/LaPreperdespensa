@@ -19,6 +19,7 @@ import es.lapreperdespensa.data.SessionStore
 import es.lapreperdespensa.data.SyncSettings
 import es.lapreperdespensa.data.CentralRuntime
 import es.lapreperdespensa.data.SyncCoordinator
+import es.lapreperdespensa.i18n.AppLocales
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.flow.first
 
@@ -38,6 +39,7 @@ class PreperApp : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        AppLocales.applyStoredLanguage(this)
         val request = PeriodicWorkRequestBuilder<ExpiryWorker>(1, TimeUnit.DAYS).build()
         WorkManager.getInstance(this).enqueueUniquePeriodicWork("expiry-check", ExistingPeriodicWorkPolicy.KEEP, request)
         val sync = PeriodicWorkRequestBuilder<LanSyncWorker>(1, TimeUnit.DAYS)

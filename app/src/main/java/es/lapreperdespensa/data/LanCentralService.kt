@@ -16,6 +16,7 @@ import android.os.IBinder
 import androidx.core.app.NotificationCompat
 import es.lapreperdespensa.PreperApp
 import es.lapreperdespensa.R
+import es.lapreperdespensa.i18n.ResourceText
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -52,7 +53,7 @@ class LanCentralService : Service() {
     override fun onCreate() {
         super.onCreate()
         notifications.createNotificationChannel(
-            NotificationChannel(CHANNEL, "Central de la despensa", NotificationManager.IMPORTANCE_LOW),
+            NotificationChannel(CHANNEL, getString(R.string.central_channel), NotificationManager.IMPORTANCE_LOW),
         )
     }
 
@@ -63,16 +64,17 @@ class LanCentralService : Service() {
         }
         val wasRunning = running
         running = true
+        app.centralRuntime.isRunning.value = true
         if (!wasRunning) {
             try {
-                val initial = notification("Comprobando Wi-Fi doméstica…")
+                val initial = notification(getString(R.string.central_checking_wifi))
                 if (Build.VERSION.SDK_INT >= 29) {
                     startForeground(23, initial, ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE)
                 } else {
                     startForeground(23, initial)
                 }
             } catch (e: Exception) {
-                app.centralRuntime.error.value = e.message ?: "Android no permitió iniciar el central"
+                app.centralRuntime.error.value = getString(R.string.central_start_failed)
                 stopSelf()
                 return START_NOT_STICKY
             }
@@ -85,7 +87,7 @@ class LanCentralService : Service() {
                     wifiCallback,
                 )
             } catch (e: Exception) {
-                app.centralRuntime.error.value = e.message ?: "No se pudo observar la Wi-Fi"
+                app.centralRuntime.error.value = getString(R.string.central_observe_failed)
                 stopSelf()
                 return START_NOT_STICKY
             }
@@ -107,11 +109,11 @@ class LanCentralService : Service() {
                 }
                 closeListener()
                 if (host == null) {
-                    app.centralRuntime.status.value = "Esperando Wi-Fi con IP privada"
-                    notifications.notify(23, notification("Sin Wi-Fi local · esperando reconexión"))
+                    app.centralRuntime.status.value = ResourceText(R.string.central_waiting_wifi)
+                    notifications.notify(23, notification(getString(R.string.central_offline_notification)))
                     return@withLock
                 }
-                app.centralRuntime.status.value = "Abriendo $host:$port…"
+                app.centralRuntime.status.value = ResourceText(R.string.central_opening, listOf(host, port))
                 val central = LanCentralServer(
                     DeviceCredentials(),
                     DeviceRegistry(app.database, DeviceCredentials()),
@@ -129,14 +131,13 @@ class LanCentralService : Service() {
                     boundPort = port
                     app.centralRuntime.error.value = null
                     app.centralRuntime.setActive(central, ticket)
-                    notifications.notify(23, notification("Escuchando en $host:$port"))
+                    notifications.notify(23, notification(getString(R.string.central_listening, host, port)))
                     advertiser.start(network, ticket)
                 } catch (e: Exception) {
                     central.stop()
-                    app.centralRuntime.error.value =
-                        "No se pudo escuchar en $host:$port: ${e.message ?: "puerto no disponible"}"
-                    app.centralRuntime.status.value = "Error al abrir $host:$port · reintenta"
-                    notifications.notify(23, notification("Error en $host:$port · abre la app"))
+                    app.centralRuntime.error.value = getString(R.string.central_listen_failed, host, port)
+                    app.centralRuntime.status.value = ResourceText(R.string.central_open_error, listOf(host, port))
+                    notifications.notify(23, notification(getString(R.string.central_error_notification, host, port)))
                 } finally {
                     starting = null
                 }
@@ -156,13 +157,14 @@ class LanCentralService : Service() {
     private fun notification(text: String): Notification =
         NotificationCompat.Builder(this, CHANNEL)
             .setSmallIcon(R.mipmap.ic_launcher)
-            .setContentTitle("Central de la preperdespensa")
+            .setContentTitle(getString(R.string.central_notification_title))
             .setContentText(text)
             .setOngoing(true)
             .build()
 
     override fun onDestroy() {
         running = false
+        app.centralRuntime.isRunning.value = false
         if (observingWifi) connectivity.unregisterNetworkCallback(wifiCallback)
         scope.cancel()
         runBlocking { binding.withLock { closeListener() } }

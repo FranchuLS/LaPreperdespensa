@@ -11,3 +11,19 @@ Central confirmado: un móvil Android dedicado (cualquier modelo), fijo en casa 
 ## Mejoras
 
 Estado de sincronización y errores visibles; búsqueda FTS cuando el catálogo crezca; selección de lote para restar; intervalos de aviso configurables; exportación y restauración probadas.
+
+## 0.8.0 — internacionalización
+
+Interfaz traducida mediante recursos Android para español, inglés, francés, alemán,
+italiano, portugués y gallego. El idioma sigue el sistema por defecto y puede
+forzarse desde el selector de idioma de la aplicación. Los nombres de tablas,
+columnas, acciones y demás identificadores de Room permanecen en inglés y no se
+traducen: son parte del contrato técnico y de las migraciones.
+Los nombres y descripciones introducidos por las personas tampoco se traducen;
+las categorías antiguas conservan su valor persistido y se localizan al mostrarlas.
+Cada idioma reproduce exactamente `strings.xml`, `strings_grupo1.xml`,
+`strings_grupo2.xml` y `strings_grupo3.xml` del castellano: secciones, orden de
+las claves y atributos. `ResourceCoverageTest` comprueba esa estructura, la
+igualdad de claves y los parámetros de formato. La publicación de 0.8.0
+permanece sujeta a prueba del APK de Actions y confirmación del usuario antes
+de cualquier merge.
