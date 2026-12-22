@@ -1,6 +1,8 @@
 package es.lapreperdespensa.data
 
 import android.content.Context
+import es.lapreperdespensa.R
+import es.lapreperdespensa.i18n.userError
 import java.io.IOException
 import java.net.ConnectException
 import java.net.SocketTimeoutException
@@ -16,37 +18,41 @@ class SyncCoordinator(
     private val settings: SyncSettings,
     private val repository: InventoryRepository,
 ) {
-    val status = MutableStateFlow("Sin sincronizar")
+    val status = MutableStateFlow(context.getString(R.string.sync_status_idle))
     val lastVerifiedAt = MutableStateFlow<Long?>(null)
     private val mutex = Mutex()
 
+    fun resetLocalizedStatus() {
+        status.value = context.getString(R.string.sync_status_idle)
+    }
+
     suspend fun checkConnection(): Boolean = mutex.withLock {
         val central = settings.configuration.first().central ?: run {
-            status.value = "Cliente todavía no emparejado"
+            status.value = context.getString(R.string.sync_status_unpaired)
             return@withLock false
         }
         val wifi = LanWifi.network(context) ?: run {
-            status.value = "Sin Wi-Fi local con dirección IPv4 privada"
+            status.value = context.getString(R.string.sync_status_no_private_wifi)
             return@withLock false
         }
-        status.value = "Comprobando ${central.host}:${central.port}…"
+        status.value = context.getString(R.string.sync_status_checking, central.host, central.port)
         try {
             LanClient(DeviceCredentials(), wifi).probe(
                 central.host, central.port, central.fingerprint, central.memberId,
             )
             lastVerifiedAt.value = System.currentTimeMillis()
-            status.value = "Conexión TLS y usuario verificados en ${central.host}:${central.port}; no se enviaron datos"
+            status.value = context.getString(R.string.sync_status_verified, central.host, central.port)
             true
         } catch (e: Exception) {
             if (e is CancellationException) throw e
             val relocated = if (e is IOException) findAuthenticated(wifi, central) else null
             if (relocated != null) {
                 lastVerifiedAt.value = System.currentTimeMillis()
-                status.value = "Central encontrado y autenticado en ${relocated.host}:${relocated.port}; no se enviaron datos"
+                status.value = context.getString(R.string.sync_status_found, relocated.host, relocated.port)
                 true
             } else {
                 status.value = failure(central, e) +
-                    if (e is IOException) "; búsqueda Wi-Fi sin central autorizado. Puedes introducir la IP manualmente."
+                    if (e is IOException) context.getString(R.string.sync_status_discovery_failed_manual)
                     else ""
                 false
             }
@@ -56,15 +62,15 @@ class SyncCoordinator(
     suspend fun synchronize(): Boolean = mutex.withLock {
         val config = settings.configuration.first()
         val central = config.central ?: run {
-            status.value = "Este móvil todavía no está emparejado"
+            status.value = context.getString(R.string.sync_status_unpaired)
             return@withLock false
         }
         val wifi = LanWifi.network(context)
         if (wifi == null) {
-            status.value = "Sin Wi-Fi local: cambios pendientes en este móvil"
+            status.value = context.getString(R.string.sync_status_offline_pending)
             return@withLock false
         }
-        status.value = "Sincronizando…"
+        status.value = context.getString(R.string.sync_status_syncing)
         var discoveryFailed = false
         try {
             val client = LanClient(DeviceCredentials(), wifi)
@@ -86,21 +92,21 @@ class SyncCoordinator(
             settings.recordCursor(response.cursor)
             lastVerifiedAt.value = System.currentTimeMillis()
             status.value = if (response.receipts.any { it.conflict != null }) {
-                "Conectado a ${destination.host}:${destination.port}: ${response.receipts.size} enviados, " +
-                    "${response.entries.size} recibidos; revisa los conflictos"
-            } else "Conectado a ${destination.host}:${destination.port}: " +
-                "${response.receipts.size} enviados, ${response.entries.size} recibidos"
+                context.getString(R.string.sync_status_conflicts, destination.host, destination.port,
+                    response.receipts.size, response.entries.size)
+            } else context.getString(R.string.sync_status_complete, destination.host, destination.port,
+                response.receipts.size, response.entries.size)
             true
         } catch (e: Exception) {
             if (e is CancellationException) throw e
             status.value = failure(central, e) +
-                if (discoveryFailed) "; búsqueda Wi-Fi sin central autorizado. Revisa la IP manualmente." else ""
+                if (discoveryFailed) context.getString(R.string.sync_status_discovery_failed) else ""
             false
         }
     }
 
     private suspend fun findAuthenticated(wifi: android.net.Network, central: PairedCentral): PairedCentral? {
-        status.value = "Buscando el central autorizado en esta Wi-Fi…"
+        status.value = context.getString(R.string.sync_status_searching)
         val candidates = try {
             LanDiscovery.find(context, wifi, central.fingerprint)
         } catch (e: CancellationException) {
@@ -129,9 +135,10 @@ class SyncCoordinator(
 
     private fun failure(central: PairedCentral, error: Exception): String =
         when (error) {
-            is ConnectException -> "Sin conexión con ${central.host}:${central.port}. Comprueba IP, puerto y que el central esté iniciado."
-            is SocketTimeoutException -> "Tiempo agotado al conectar con ${central.host}:${central.port}. Comprueba la Wi-Fi."
-            is SSLHandshakeException -> "El certificado TLS del central no coincide o falló la conexión cifrada. No se envió inventario."
-            else -> "No se pudo sincronizar con ${central.host}:${central.port}: ${error.message ?: error.javaClass.simpleName}"
+            is ConnectException -> context.getString(R.string.sync_status_connect_failed, central.host, central.port)
+            is SocketTimeoutException -> context.getString(R.string.sync_status_timeout, central.host, central.port)
+            is SSLHandshakeException -> context.getString(R.string.sync_status_tls_failed)
+            else -> context.getString(R.string.sync_status_failed, central.host, central.port,
+                context.userError(error, R.string.error_unknown))
         }
 }

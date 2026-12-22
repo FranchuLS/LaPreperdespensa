@@ -1,0 +1,128 @@
+<resources>
+    <!-- Splash / arranque (MainActivity) -->
+    <string name="splash_loading_inventory">A carregar o inventário…</string>
+    <string name="splash_loading_config">A carregar a configuração…</string>
+    <string name="splash_welcome_animation">Animação de boas-vindas</string>
+    <string name="splash_tagline">A TUA CASA, EM ORDEM</string>
+    <string name="splash_brand_title" translatable="false">La preperdespensa</string>
+    <string name="splash_subtitle">Um lugar para tudo o que importa.</string>
+
+    <!-- Home -->
+    <string name="home_brand_label" translatable="false">LA PREPERDESPENSA</string>
+    <string name="home_subtitle">O teu inventário doméstico</string>
+    <string name="home_role_central">CENTRAL</string>
+    <string name="home_role_client">CLIENTE</string>
+    <string name="home_greeting">OLÁ, %1$s</string>
+    <string name="home_headline">Tudo no\nseu lugar.</string>
+    <string name="home_products_count">%1$d produtos na tua despensa</string>
+    <string name="home_section_today">O que fazemos hoje?</string>
+    <string name="home_section_today_caption">A tua despensa, sempre sob controlo.</string>
+    <string name="home_action_add">Adicionar produto</string>
+    <string name="home_tile_subtract_title">Retirar\nquantidade</string>
+    <string name="home_tile_subtract_caption">REGISTAR SAÍDA</string>
+    <string name="home_tile_search_title">Procurar\nproduto</string>
+    <string name="home_tile_search_caption">ENCONTRAR</string>
+    <string name="home_tile_browse_title">Ver\ninventário</string>
+    <string name="home_tile_browse_caption">EXPLORAR</string>
+    <string name="home_tile_delete_title">Eliminar\nproduto</string>
+    <string name="home_tile_delete_caption">GERIR</string>
+    <string name="home_section_space">O teu espaço</string>
+    <string name="home_section_space_caption">Atividade e membros da casa.</string>
+    <string name="home_sync_status">%1$d alterações pendentes · %2$d conflitos. A quantidade local pode variar até sincronizar.</string>
+    <string name="home_util_alerts">Alertas · %1$d lotes</string>
+    <string name="home_util_history">Histórico de movimentos</string>
+    <string name="home_util_members">Membros da casa</string>
+    <string name="home_util_sync">Sincronização doméstica</string>
+    <string name="home_util_logout">Terminar sessão</string>
+    <string name="home_language_selected">%1$s ✓</string>
+
+    <!-- Auth -->
+    <string name="auth_welcome_pill">BEM-VINDO A CASA</string>
+    <string name="auth_headline">A sua despensa,\nem boas mãos.</string>
+    <string name="auth_intro_first">Prepare o inventário criando o seu primeiro perfil.</string>
+    <string name="auth_intro_login">Está tudo pronto. Entre com o seu PIN.</string>
+    <string name="auth_form_create_title">Criar perfil</string>
+    <string name="auth_form_login_title">Iniciar sessão</string>
+    <string name="auth_name_label">O seu nome</string>
+    <string name="auth_pin_label">PIN · 4 a 8 dígitos</string>
+    <string name="auth_action_create">Criar o meu perfil</string>
+    <string name="auth_action_login">Entrar na minha despensa</string>
+    <string name="auth_error_credentials">Nome ou PIN incorreto</string>
+    <string name="auth_error_generic">Não foi possível iniciar sessão</string>
+    <string name="auth_pin_hint">O teu PIN fica guardado neste telemóvel. Abre Sincronização para ver o estado da tua casa.</string>
+
+    <!-- Members -->
+    <string name="members_title">Membros</string>
+    <string name="members_subtitle">CASA / PESSOAS</string>
+    <string name="members_section_title">A equipa da casa</string>
+    <string name="members_section_caption">Cada movimento fica associado a uma pessoa.</string>
+    <string name="members_count">%1$d MEMBROS</string>
+    <string name="members_item_name">• %1$s</string>
+    <string name="members_add_member">Adicionar membro</string>
+    <string name="members_pin_note">O PIN é escolhido por cada membro no seu telemóvel, após emparelhá-lo.</string>
+    <string name="members_name_label">Nome</string>
+    <string name="members_created_message">Identidade criada; já podes emparelhar o seu telemóvel</string>
+    <string name="members_error_generic">Não foi possível criar</string>
+
+    <!-- Alerts -->
+    <string name="alerts_title">Alertas</string>
+    <string name="alerts_subtitle">DESPENSA / PRAZOS DE VALIDADE</string>
+    <string name="alerts_section_title">É tempo de agir</string>
+    <string name="alerts_section_caption">Lotes que expiram nos próximos 30 dias.</string>
+    <string name="alerts_empty_title">Tudo em ordem</string>
+    <string name="alerts_empty_body">Não há lotes perto da validade.</string>
+    <string name="alerts_level_count">%1$s · %2$d LOTES</string>
+    <string name="alerts_level_yellow">AMARELO · 30 DIAS</string>
+    <string name="alerts_level_orange">LARANJA · 15 DIAS</string>
+    <string name="alerts_level_red">VERMELHO · 7 DIAS</string>
+    <string name="alerts_level_purple">ROXO · 2 DIAS</string>
+    <string name="alerts_batch_line">%1$d unid. · Validade: %2$s</string>
+    <string name="alerts_remaining_today">HOJE</string>
+    <string name="alerts_remaining_days">%1$d DIAS</string>
+    <string name="alerts_footer">Cada lote é retirado das existências no dia seguinte ao fim do prazo de validade. O movimento permanece no histórico.</string>
+
+    <!-- Deleted -->
+    <string name="deleted_section_title">Produtos eliminados</string>
+    <string name="deleted_section_caption">O histórico não é apagado quando retiras um produto.</string>
+    <string name="deleted_page_info">%1$d PRODUTOS · PÁGINA %2$d</string>
+    <string name="deleted_empty">Ainda não há produtos eliminados.</string>
+    <string name="deleted_pill">ELIMINADO</string>
+    <string name="deleted_item_info">%1$s · %2$s</string>
+    <string name="deleted_barcode">Código: %1$s</string>
+    <string name="deleted_barcode_none">Sem código</string>
+    <string name="deleted_removed_by">Eliminado por %1$s · %2$s</string>
+    <string name="deleted_prev">Anterior</string>
+    <string name="deleted_next">Seguinte</string>
+
+    <!-- History -->
+    <string name="history_title">Histórico</string>
+    <string name="history_subtitle">DESPENSA / ATIVIDADE</string>
+    <string name="history_section_title">Cada mudança conta</string>
+    <string name="history_section_caption">Movimentos dos últimos dois meses.</string>
+    <string name="history_audit_note">Os eventos anteriores são guardados para auditoria, mas não são mostrados aqui.</string>
+    <string name="history_page_info">MOVIMENTOS · PÁGINA %1$d</string>
+    <string name="history_empty">Ainda não há movimentos registados.</string>
+    <string name="history_action_add">NOVA ENTRADA</string>
+    <string name="history_action_add_batch">REPOSIÇÃO</string>
+    <string name="history_action_subtract">SAÍDA</string>
+    <string name="history_action_edit">EDIÇÃO</string>
+    <string name="history_action_expire">EXPIRADO</string>
+    <string name="history_action_delete">ELIMINADO</string>
+    <string name="history_pending">A AGUARDAR CONFIRMAÇÃO DO CENTRAL</string>
+    <string name="history_conflict">CONFLITO · %1$s. Este movimento não foi aplicado no central.</string>
+    <string name="history_delta_line">%1$s%2$d unidades · %3$s</string>
+    <string name="history_expired_detail">Caducado em %1$s · %2$d unidades retiradas</string>
+    <string name="history_product_detail">%1$s · %2$s · %3$s</string>
+    <string name="history_system_actor">Sistema</string>
+    <string name="history_prev">Anterior</string>
+    <string name="history_next">Seguinte</string>
+
+    <!-- Scan (BarcodeScanner) -->
+    <string name="scan_hint">Aponte para o código de barras ou QR</string>
+    <string name="scan_permission_rationale">É necessária permissão para usar a câmara. Também podes introduzir o código manualmente.</string>
+    <string name="scan_allow_camera">Permitir câmara</string>
+    <string name="scan_back">Voltar</string>
+
+    <!-- Componentes comunes (PantryUi) -->
+    <string name="ui_back_to_menu">Voltar ao menu</string>
+</resources>

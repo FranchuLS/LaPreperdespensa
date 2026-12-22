@@ -1,5 +1,8 @@
 package es.lapreperdespensa.ui.components
 
+import androidx.compose.ui.res.stringResource
+import es.lapreperdespensa.R
+
 import android.Manifest
 import android.content.pm.PackageManager
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -79,11 +82,11 @@ fun BarcodeScanner(onResult: (String) -> Unit, onCancel: () -> Unit) {
                 }
             }
             AndroidView(factory = { previewView }, modifier = Modifier.fillMaxWidth().height(260.dp))
-            Text("Apunta al código de barras o QR")
+            Text(stringResource(R.string.scan_hint))
         } else {
-            Text("Se necesita permiso de cámara. También puedes introducir el código a mano.")
-            Button(onClick = { launcher.launch(Manifest.permission.CAMERA) }) { Text("Permitir cámara") }
+            Text(stringResource(R.string.scan_permission_rationale))
+            Button(onClick = { launcher.launch(Manifest.permission.CAMERA) }) { Text(stringResource(R.string.scan_allow_camera)) }
         }
-        Button(onClick = onCancel) { Text("Volver") }
+        Button(onClick = onCancel) { Text(stringResource(R.string.scan_back)) }
     }
 }

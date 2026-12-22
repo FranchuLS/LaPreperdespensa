@@ -87,7 +87,7 @@ internal object LanDiscovery {
 internal data class PairedEndpoint(val host: String, val port: Int)
 
 /** Scoped to one listening socket and its Wi-Fi interface; never advertises a stopped server. */
-internal class LanAdvertiser(private val context: Context, private val onStatus: (String) -> Unit) {
+internal class LanAdvertiser(private val context: Context, private val onStatus: (es.lapreperdespensa.i18n.ResourceText) -> Unit) {
     private val nsd = context.getSystemService(NsdManager::class.java)
     private var listener: NsdManager.RegistrationListener? = null
 
@@ -104,14 +104,14 @@ internal class LanAdvertiser(private val context: Context, private val onStatus:
         val callback = object : NsdManager.RegistrationListener {
             override fun onServiceRegistered(info: NsdServiceInfo) {
                 synchronized(this@LanAdvertiser) {
-                    if (listener === this) onStatus("Descubrible en la Wi-Fi")
+                    if (listener === this) onStatus(es.lapreperdespensa.i18n.ResourceText(es.lapreperdespensa.R.string.central_discoverable))
                 }
             }
             override fun onRegistrationFailed(info: NsdServiceInfo, code: Int) {
                 synchronized(this@LanAdvertiser) {
                     if (listener === this) {
                         listener = null
-                        onStatus("No se pudo anunciar ($code); usa la IP manual")
+                        onStatus(es.lapreperdespensa.i18n.ResourceText(es.lapreperdespensa.R.string.central_announce_failed_code, listOf(code)))
                     }
                 }
             }
@@ -120,11 +120,11 @@ internal class LanAdvertiser(private val context: Context, private val onStatus:
         }
         listener = callback
         try {
-            onStatus("Anunciando central en la Wi-Fi…")
+            onStatus(es.lapreperdespensa.i18n.ResourceText(es.lapreperdespensa.R.string.central_announcing))
             nsd.registerService(info, NsdManager.PROTOCOL_DNS_SD, callback)
         } catch (e: Exception) {
             listener = null
-            onStatus("No se pudo anunciar: ${e.message ?: "NSD no disponible"}")
+            onStatus(es.lapreperdespensa.i18n.ResourceText(es.lapreperdespensa.R.string.central_announce_failed))
         }
     }
 
@@ -132,6 +132,6 @@ internal class LanAdvertiser(private val context: Context, private val onStatus:
     fun stop() {
         listener?.let { runCatching { nsd.unregisterService(it) } }
         listener = null
-        onStatus("Descubrimiento detenido")
+        onStatus(es.lapreperdespensa.i18n.ResourceText(es.lapreperdespensa.R.string.central_discovery_stopped))
     }
 }

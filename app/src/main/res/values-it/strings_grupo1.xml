@@ -1,0 +1,128 @@
+<resources>
+    <!-- Splash / arranque (MainActivity) -->
+    <string name="splash_loading_inventory">Caricamento inventario…</string>
+    <string name="splash_loading_config">Caricamento configurazione…</string>
+    <string name="splash_welcome_animation">Animazione di benvenuto</string>
+    <string name="splash_tagline">LA TUA CASA, IN ORDINE</string>
+    <string name="splash_brand_title" translatable="false">La preperdespensa</string>
+    <string name="splash_subtitle">Un posto per tutto ciò che conta.</string>
+
+    <!-- Home -->
+    <string name="home_brand_label" translatable="false">LA PREPERDESPENSA</string>
+    <string name="home_subtitle">Il tuo inventario di casa</string>
+    <string name="home_role_central">CENTRALE</string>
+    <string name="home_role_client">CLIENTE</string>
+    <string name="home_greeting">CIAO, %1$s</string>
+    <string name="home_headline">Tutto al\nsuo posto.</string>
+    <string name="home_products_count">%1$d prodotti nella tua dispensa</string>
+    <string name="home_section_today">Cosa facciamo oggi?</string>
+    <string name="home_section_today_caption">La tua dispensa, sempre sotto controllo.</string>
+    <string name="home_action_add">Aggiungi prodotto</string>
+    <string name="home_tile_subtract_title">Rimuovi\nquantità</string>
+    <string name="home_tile_subtract_caption">REGISTRA USCITA</string>
+    <string name="home_tile_search_title">Cerca\nprodotto</string>
+    <string name="home_tile_search_caption">TROVARE</string>
+    <string name="home_tile_browse_title">Vedi\ninventario</string>
+    <string name="home_tile_browse_caption">ESPLORARE</string>
+    <string name="home_tile_delete_title">Elimina\nprodotto</string>
+    <string name="home_tile_delete_caption">GESTISCI</string>
+    <string name="home_section_space">Il tuo spazio</string>
+    <string name="home_section_space_caption">Attività e membri della casa.</string>
+    <string name="home_sync_status">%1$d modifiche in sospeso · %2$d conflitti. La quantità locale può variare fino alla sincronizzazione.</string>
+    <string name="home_util_alerts">Avvisi · %1$d lotti</string>
+    <string name="home_util_history">Cronologia dei movimenti</string>
+    <string name="home_util_members">Membri della casa</string>
+    <string name="home_util_sync">Sincronizzazione domestica</string>
+    <string name="home_util_logout">Esci</string>
+    <string name="home_language_selected">%1$s ✓</string>
+
+    <!-- Auth -->
+    <string name="auth_welcome_pill">BENVENUTO A CASA</string>
+    <string name="auth_headline">La tua dispensa,\nin buone mani.</string>
+    <string name="auth_intro_first">Prepara l’inventario creando il tuo primo profilo.</string>
+    <string name="auth_intro_login">È tutto pronto. Accedi con il PIN.</string>
+    <string name="auth_form_create_title">Crea profilo</string>
+    <string name="auth_form_login_title">Accedi</string>
+    <string name="auth_name_label">Il tuo nome</string>
+    <string name="auth_pin_label">PIN · da 4 a 8 cifre</string>
+    <string name="auth_action_create">Crea il mio profilo</string>
+    <string name="auth_action_login">Entra nella mia dispensa</string>
+    <string name="auth_error_credentials">Nome o PIN non corretto</string>
+    <string name="auth_error_generic">Accesso non riuscito</string>
+    <string name="auth_pin_hint">Il tuo PIN è salvato su questo telefono. Apri Sincronizzazione per vedere lo stato della tua casa.</string>
+
+    <!-- Members -->
+    <string name="members_title">Membri</string>
+    <string name="members_subtitle">CASA/PERSONE</string>
+    <string name="members_section_title">La squadra di casa</string>
+    <string name="members_section_caption">Ogni movimento è associato a una persona.</string>
+    <string name="members_count">%1$d MEMBRI</string>
+    <string name="members_item_name">• %1$s</string>
+    <string name="members_add_member">Aggiungi membro</string>
+    <string name="members_pin_note">Il PIN viene scelto da ciascun iscritto sul proprio cellulare, dopo averlo abbinato.</string>
+    <string name="members_name_label">Nome</string>
+    <string name="members_created_message">Profilo creato; ora puoi associare il telefono di questa persona</string>
+    <string name="members_error_generic">Impossibile creare</string>
+
+    <!-- Alerts -->
+    <string name="alerts_title">Avvisi</string>
+    <string name="alerts_subtitle">DISPENSA / SCADENZE</string>
+    <string name="alerts_section_title">È il momento di agire</string>
+    <string name="alerts_section_caption">Lotti in scadenza nei prossimi 30 giorni.</string>
+    <string name="alerts_empty_title">Tutto a posto</string>
+    <string name="alerts_empty_body">Nessun lotto è vicino alla scadenza.</string>
+    <string name="alerts_level_count">%1$s · %2$d LOTTI</string>
+    <string name="alerts_level_yellow">GIALLO · 30 GIORNI</string>
+    <string name="alerts_level_orange">ARANCIONE · 15 GIORNI</string>
+    <string name="alerts_level_red">ROSSO · 7 GIORNI</string>
+    <string name="alerts_level_purple">VIOLA · 2 GIORNI</string>
+    <string name="alerts_batch_line">%1$d pz. · Scade %2$s</string>
+    <string name="alerts_remaining_today">OGGI</string>
+    <string name="alerts_remaining_days">%1$d GIORNI</string>
+    <string name="alerts_footer">Ogni lotto viene rimosso dalle scorte il giorno successivo alla scadenza. Il movimento rimane nella cronologia.</string>
+
+    <!-- Deleted -->
+    <string name="deleted_section_title">Prodotti eliminati</string>
+    <string name="deleted_section_caption">La cronologia non viene cancellata quando elimini un prodotto.</string>
+    <string name="deleted_page_info">%1$d PRODOTTI · PAGINA %2$d</string>
+    <string name="deleted_empty">Non ci sono ancora prodotti eliminati.</string>
+    <string name="deleted_pill">ELIMINATO</string>
+    <string name="deleted_item_info">%1$s · %2$s</string>
+    <string name="deleted_barcode">Codice: %1$s</string>
+    <string name="deleted_barcode_none">Senza codice</string>
+    <string name="deleted_removed_by">Eliminato da %1$s · %2$s</string>
+    <string name="deleted_prev">Precedente</string>
+    <string name="deleted_next">Seguente</string>
+
+    <!-- History -->
+    <string name="history_title">Cronologia</string>
+    <string name="history_subtitle">DISPENSA/ATTIVITÀ</string>
+    <string name="history_section_title">Ogni cambiamento conta</string>
+    <string name="history_section_caption">Movimenti degli ultimi due mesi.</string>
+    <string name="history_audit_note">Gli eventi precedenti sono conservati per la verifica, ma non sono mostrati qui.</string>
+    <string name="history_page_info">MOVIMENTI · PAGINA %1$d</string>
+    <string name="history_empty">Nessun movimento registrato.</string>
+    <string name="history_action_add">NUOVA ENTRATA</string>
+    <string name="history_action_add_batch">RIFORNIMENTO</string>
+    <string name="history_action_subtract">USCITA</string>
+    <string name="history_action_edit">MODIFICA</string>
+    <string name="history_action_expire">SCADUTO</string>
+    <string name="history_action_delete">ELIMINATO</string>
+    <string name="history_pending">IN ATTESA DI CONFERMA DELLA CENTRALE</string>
+    <string name="history_conflict">CONFLITTO · %1$s. Questo movimento non è stato applicato sulla centrale.</string>
+    <string name="history_delta_line">%1$s%2$d unità · %3$s</string>
+    <string name="history_expired_detail">Scaduto il %1$s · %2$d unità rimosse</string>
+    <string name="history_product_detail">%1$s · %2$s · %3$s</string>
+    <string name="history_system_actor">Sistema</string>
+    <string name="history_prev">Precedente</string>
+    <string name="history_next">Seguente</string>
+
+    <!-- Scan (BarcodeScanner) -->
+    <string name="scan_hint">Inquadra un codice a barre o QR</string>
+    <string name="scan_permission_rationale">È richiesta l\'autorizzazione della fotocamera. Puoi anche inserire il codice manualmente.</string>
+    <string name="scan_allow_camera">Consenti fotocamera</string>
+    <string name="scan_back">Indietro</string>
+
+    <!-- Componentes comunes (PantryUi) -->
+    <string name="ui_back_to_menu">Torna al menu</string>
+</resources>

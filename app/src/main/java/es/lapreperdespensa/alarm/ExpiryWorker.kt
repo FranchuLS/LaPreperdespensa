@@ -14,6 +14,7 @@ import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
 import es.lapreperdespensa.PreperApp
 import es.lapreperdespensa.MainActivity
+import es.lapreperdespensa.R
 import java.time.LocalDate
 import kotlinx.coroutines.flow.first
 
@@ -25,7 +26,7 @@ class ExpiryWorker(context: Context, params: WorkerParameters) : CoroutineWorker
         if (app.syncSettings.configuration.first().role != "client") repository.expireOverdue(today)
         val batches = repository.expiring(today)
         val manager = applicationContext.getSystemService(NotificationManager::class.java)
-        manager.createNotificationChannel(NotificationChannel("expiry", "Caducidades", NotificationManager.IMPORTANCE_DEFAULT))
+        manager.createNotificationChannel(NotificationChannel("expiry", applicationContext.getString(R.string.expiry_channel), NotificationManager.IMPORTANCE_DEFAULT))
         if (batches.isNotEmpty() &&
             (Build.VERSION.SDK_INT < 33 || ContextCompat.checkSelfPermission(applicationContext, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED)
         ) {
@@ -37,7 +38,7 @@ class ExpiryWorker(context: Context, params: WorkerParameters) : CoroutineWorker
             )
             val notification = NotificationCompat.Builder(applicationContext, "expiry")
                 .setSmallIcon(android.R.drawable.ic_dialog_info)
-                .setContentTitle("${batches.size} lotes caducan en 30 días o menos")
+                .setContentTitle(applicationContext.getString(R.string.expiry_notification_title, batches.size))
                 .setContentText(text).setStyle(NotificationCompat.BigTextStyle().bigText(text))
                 .setContentIntent(openApp).setAutoCancel(true).build()
             manager.notify(1001, notification)

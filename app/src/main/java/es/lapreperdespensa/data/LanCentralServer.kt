@@ -1,5 +1,7 @@
 package es.lapreperdespensa.data
 
+import es.lapreperdespensa.R
+import es.lapreperdespensa.i18n.ResourceText
 import java.io.DataInputStream
 import java.io.DataOutputStream
 import java.net.InetAddress
@@ -39,7 +41,7 @@ internal object LanFrames {
 }
 
 data class PairingCandidate(val requestId: String, val keyId: String)
-data class CentralPeerActivity(val memberName: String, val at: Long, val detail: String)
+data class CentralPeerActivity(val memberName: String, val at: Long, val detail: ResourceText)
 
 /**
  * Listens on an explicitly selected private Wi-Fi address, not on all network
@@ -62,8 +64,8 @@ class LanCentralServer(
     val pairingCandidate: StateFlow<PairingCandidate?> = _pairingCandidate
     private val _lastPeer = MutableStateFlow<CentralPeerActivity?>(null)
     val lastPeer: StateFlow<CentralPeerActivity?> = _lastPeer
-    private val _connectionState = MutableStateFlow("Ningún móvil ha intentado conectar")
-    val connectionState: StateFlow<String> = _connectionState
+    private val _connectionState = MutableStateFlow(ResourceText(R.string.sync_no_connection_attempt))
+    val connectionState: StateFlow<ResourceText> = _connectionState
     private val _connectedDevices = MutableStateFlow(0)
     val connectedDevices: StateFlow<Int> = _connectedDevices
 
@@ -102,11 +104,11 @@ class LanCentralServer(
                             try {
                                 peer.use {
                                     it.soTimeout = 30_000
-                                    _connectionState.value = "Conexión de ${it.inetAddress.hostAddress}: comprobando TLS"
+                                    _connectionState.value = ResourceText(R.string.central_peer_checking, listOf(it.inetAddress.hostAddress))
                                     try {
                                         handle(it)
                                     } catch (_: Exception) {
-                                        _connectionState.value = "Conexión de ${it.inetAddress.hostAddress} interrumpida o rechazada"
+                                        _connectionState.value = ResourceText(R.string.central_peer_rejected, listOf(it.inetAddress.hostAddress))
                                     }
                                 }
                             } finally {
@@ -181,7 +183,7 @@ class LanCentralServer(
 
     private fun handle(peer: SSLSocket) {
         peer.startHandshake()
-        _connectionState.value = "Canal TLS establecido con ${peer.inetAddress.hostAddress}"
+        _connectionState.value = ResourceText(R.string.central_peer_tls, listOf(peer.inetAddress.hostAddress))
         val input = DataInputStream(peer.inputStream)
         val output = DataOutputStream(peer.outputStream)
         val hello = LanFrames.read(input)
@@ -194,7 +196,7 @@ class LanCentralServer(
     private fun handlePair(hello: JSONObject, peer: SSLSocket, output: DataOutputStream) {
         val token = hello.getString("token")
         if (!ticketIssuer.matchesPresentedToken(token)) {
-            _connectionState.value = "Un móvil presentó un QR caducado o no válido"
+            _connectionState.value = ResourceText(R.string.central_peer_invalid_qr)
             return
         }
         val key = Base64.getDecoder().decode(hello.getString("publicKey"))
@@ -214,9 +216,9 @@ class LanCentralServer(
                 kotlinx.coroutines.withTimeoutOrNull(120_000) { pending.result.await() }
             }
             _connectionState.value = if (memberId == null) {
-                "Solicitud de emparejamiento rechazada o caducada"
+                ResourceText(R.string.central_pair_rejected)
             } else {
-                "Dispositivo autorizado para emparejarse"
+                ResourceText(R.string.central_pair_authorized)
             }
             val name = memberId?.let { runBlocking { registry.memberName(it) } }
             LanFrames.write(output, JSONObject().put("type", "pairResult")
@@ -242,13 +244,13 @@ class LanCentralServer(
         if (proof.optString("type") != "proof") return
         val signature = Base64.getDecoder().decode(proof.getString("signature"))
         val memberId = runBlocking { registry.authenticate(challenge, signature) } ?: run {
-            _connectionState.value = "Canal TLS establecido, pero el dispositivo no está autorizado"
+            _connectionState.value = ResourceText(R.string.central_peer_unauthorized)
             return
         }
         LanFrames.write(output, JSONObject().put("type", "authenticated").put("memberId", memberId))
         val name = runBlocking { registry.memberName(memberId) } ?: memberId
-        _connectionState.value = "Cliente autenticado: $name"
-        _lastPeer.value = CentralPeerActivity(name, System.currentTimeMillis(), "Autenticado")
+        _connectionState.value = ResourceText(R.string.central_peer_authenticated, listOf(name))
+        _lastPeer.value = CentralPeerActivity(name, System.currentTimeMillis(), ResourceText(R.string.central_activity_authenticated))
         sessions[peer] = name
         _connectedDevices.value = sessions.size
         while (true) {
@@ -259,12 +261,12 @@ class LanCentralServer(
                     when (val decision = runBlocking { inventory.submit(operation, memberId) }) {
                         is CentralDecision.Accepted -> {
                             _lastPeer.value = CentralPeerActivity(name, System.currentTimeMillis(),
-                                "Cambio aceptado · secuencia ${decision.sequence}")
+                                ResourceText(R.string.central_activity_accepted, listOf(decision.sequence)))
                             JSONObject().put("type", "accepted").put("sequence", decision.sequence)
                         }
                         is CentralDecision.Conflict -> {
                             _lastPeer.value = CentralPeerActivity(name, System.currentTimeMillis(),
-                                "Cambio en conflicto")
+                                ResourceText(R.string.central_activity_conflict))
                             JSONObject().put("type", "conflict").put("reason", decision.reason)
                         }
                         is CentralDecision.Unauthorized -> return
@@ -273,7 +275,7 @@ class LanCentralServer(
                 "since" -> {
                     val entries = runBlocking { inventory.acceptedSince(request.getLong("cursor"), 20) }
                     _lastPeer.value = CentralPeerActivity(name, System.currentTimeMillis(),
-                        "Consultó ${entries.size} cambios")
+                        ResourceText(R.string.central_activity_changes, listOf(entries.size)))
                     JSONObject().put("type", "entries").put("items", JSONArray().apply {
                         entries.forEach { entry ->
                             put(JSONObject().put("sequence", entry.sequence).put("payload", entry.payload))
@@ -283,7 +285,7 @@ class LanCentralServer(
                 "snapshot" -> {
                     val snapshot = runBlocking { inventory.snapshot() }
                     _lastPeer.value = CentralPeerActivity(name, System.currentTimeMillis(),
-                        "Consultó inventario (${snapshot.products.size} productos)")
+                        ResourceText(R.string.central_activity_inventory, listOf(snapshot.products.size)))
                     JSONObject().put("type", "snapshot")
                         .put("products", JSONArray().apply {
                             snapshot.products.forEach {
